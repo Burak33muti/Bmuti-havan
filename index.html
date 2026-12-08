@@ -2138,7 +2138,7 @@ input:focus, select:focus, textarea:focus {
   </div>
 
   <!-- ORTAK ATIŞ GÖREVİ — hızlı erişim butonu + bildirim zili -->
-  <div style="padding:8px 12px 2px;display:flex;gap:8px;align-items:stretch;">
+  <div id="ortakUstSatir" style="padding:8px 12px 2px;display:flex;gap:8px;align-items:stretch;">
     <button type="button" id="ortakGorevAcBtn" class="btn ortak-giris-btn" style="flex:1;background:#1f3a5f;color:#fff;border:1.5px solid #16296b;font-weight:700;">👥 Ortak Atış Görevi</button>
     <button type="button" id="ortakBildirimZilBtn" style="position:relative;flex:0 0 46px;background:#1f3a5f;border:1.5px solid #16296b;border-radius:8px;font-size:1.1rem;color:#fff;cursor:pointer;">
       🔔
@@ -2523,7 +2523,7 @@ input:focus, select:focus, textarea:focus {
           <button class="btn btn-gozet" id="gozetleyiciBtn">İleri Gözetleyici Uygula</button>
 
           <!-- ══ GÖREV İSTE — Ateş İdare/Komutan'a anlık bildirilir ══ -->
-          <div style="margin-top:16px;padding-top:14px;border-top:1px dashed rgba(0,0,0,.15);">
+          <div id="gozetGorevBlok" style="margin-top:16px;padding-top:14px;border-top:1px dashed rgba(0,0,0,.15);">
             <div style="font-size:.76rem;font-weight:700;margin-bottom:8px;">📨 Görev İste</div>
             <div style="font-size:.66rem;color:var(--text-sec);margin-bottom:8px;line-height:1.4;">
               Bir atış tipi seç ve iste — Ateş İdare ve Komutan'ın ekranında anlık uyarı olarak çıkar.
@@ -2973,7 +2973,7 @@ input:focus, select:focus, textarea:focus {
   <!-- PLANLANAN GELİŞTİRMELER -->
   <div style="text-align:center;padding:10px 20px;background:#1a2332;border-top:1px solid rgba(255,255,255,0.06);">
     <span style="font-size:.7rem;color:rgba(255,255,255,.3);letter-spacing:.3px;">
-      Atış değerleri yardımcı araçtır. Resmî atış tabloları ve komutanın kararı esastır.<br><span id="haisSurum" style="opacity:.7;font-size:.9em;">Sürüm 2026.11.11-85</span><div style="margin-top:6px"><a id="kilavuzLink">📖 Kullanım Kılavuzu</a></div><div id="kullaniciSatir"></div>
+      Atış değerleri yardımcı araçtır. Resmî atış tabloları ve komutanın kararı esastır.<br><span id="haisSurum" style="opacity:.7;font-size:.9em;">Sürüm 2026.12.08-86</span><div style="margin-top:6px"><a id="kilavuzLink">📖 Kullanım Kılavuzu</a></div><div id="kullaniciSatir"></div>
     </span>
   </div>
 
@@ -9446,6 +9446,7 @@ Mesafe düzeltmesi: ${metro.toplamM >= 0 ? '+' : ''}${metro.toplamM} m\n`;
 
     var _mapInitTries = 0;
     function initMap() {
+        return; // Harita modu kaldırıldı
         if (_map) return;
         // Leaflet (L) CDN'den yükleniyor; sayfa hızlı açıldığında veya bağlantı
         // yavaşken init anında henüz hazır olmayabilir. Eskiden tek denemede
@@ -12955,7 +12956,6 @@ body.app-mode #appUstBildirim{display:block}
 <div id="appOzet" onclick="appAc('sonuc')"><span id="appOzetMetin"></span><span>Detay ›</span></div>
 <div id="appNav">
   <button type="button" data-nav="hesap" class="on"><span class="i">🏠</span>Hesap</button>
-  <button type="button" data-nav="harita"><span class="i">🗺️</span>Harita</button>
   <button type="button" data-nav="konvoy"><span class="i">🚗</span>Konvoy</button>
   <button type="button" data-nav="metro"><span class="i">📡</span>Metro</button>
   <button type="button" data-nav="diger"><span class="i">☰</span>Daha fazla<span class="dot" id="appNavDot"></span></button>
@@ -12963,7 +12963,7 @@ body.app-mode #appUstBildirim{display:block}
 <script>
 (function () {
   var KEY = 'hais_gorunum';
-  var MODULLER = ['konvoyToggle','demetToggle','koordAydToggle','sisPerdeToggle','polarToggle','gozetPanelToggle','ucHedefToggle','metroToggle','corrToggle','kFaktorToggle','ortakToggle','gecmisToggle'];
+  var MODULLER = ['konvoyToggle','demetToggle','koordAydToggle','sisPerdeToggle','polarToggle','gozetPanelToggle','ucHedefToggle','metroToggle','corrToggle','kFaktorToggle','gecmisToggle'];
   var el = function (i) { return document.getElementById(i); };
   var mainApp = el('mainApp'), nav = el('appNav'), bar = el('appSheetBar'), diger = el('appDiger'), ozet = el('appOzet'), ov = el('appDrawerOv');
   [nav, bar, diger, ozet, ov].forEach(function (x) { mainApp.appendChild(x); });
@@ -13059,8 +13059,6 @@ body.app-mode #appUstBildirim{display:block}
     window.__appEk.forEach(function (it) { if (!it.node || it.ust) return;
       dl.appendChild(tile(it.ikon, it.ad, function () { ozelAc(it, true); })); });
     baslik('ARAÇLAR');
-    var gb = el('ortakGorevAcBtnGozet');
-    if (gb) dl.appendChild(tile('📨', 'Görev İste', function () { appKapat(); gb.click(); }));
     dl.appendChild(tile('📖', 'Kullanım Kılavuzu', function () { appKapat(); if (window.kilavuzAc) kilavuzAc(); }));
     dl.appendChild(tile('📚', 'Teknik Bilgiler', function () { appKapat(); var m = el('bilgiModal'); if (m) m.style.display = 'flex'; }));
     window.__appEk.forEach(function (it) { if (!it.fn) return;
@@ -13932,5 +13930,9 @@ body.app-mode .left-panel{padding-bottom:10px!important}
   document.addEventListener('DOMContentLoaded',function(){var l=document.getElementById('kilavuzLink'); if(l)l.onclick=window.kilavuzAc;});
 })();
 </script>
+<style id="kaldirilanOzellikler">
+/* Ortak ekran ve harita modu kaldırıldı (arayüzde gizli) */
+#ortakUstSatir,#ortakGorevAcBtn,#ortakBildirimZilBtn,#ortakBildirimRozet,#ortakBildirimMerkezi,#ortakDurumBanner,#ortakGorevModal,#ortakYeniBildirimModal,#ortakToggle,#ortakContent,#ortakGorevAcBtnGozet,#gozetGorevBlok,#ortakBildirimBanner,#gozetIstekPanel,#ortakOnayRozetleri,#komutanAksiyonPanel,#mangaAksiyonPanel,#appUstBildirim,#appHaritaPanel,#mapCollapsible,#mapActivateBtn{display:none!important}
+</style>
 </body>
 </html>

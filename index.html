@@ -15,8 +15,6 @@
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 // ★ DÜZELTİLDİ: İnternet yokken (özellikle SIFIRDAN/ilk açılışta) bu CDN istekleri
 // eskiden SENKRON ve ENGELLEYİCİ (<script src> defer'sız) olduğu için tarayıcı
@@ -2056,14 +2054,12 @@ input:focus, select:focus, textarea:focus {
           h[anahtar] = { ad: ad, tuz: tuz, hash: await ozet(sifre, tuz), zaman: Date.now() };
           hesapKaydet(h);
         } catch (err) { hata.innerText = 'Hesap oluşturulamadı (tarayıcı güvenli bağlantı gerektirir)'; return; }
-        try { if (typeof ortakDb !== 'undefined' && ortakDb) ortakDb.ref('odalar/_giris_kayitlari').push({ kullaniciAdi: ad, basarili: true, tur: 'hesap-oluşturma', zaman: Date.now(), cihaz: (navigator.userAgent || '').slice(0, 100) }); } catch (er) {}
         ac(anahtar); return;
       }
       if (h[anahtar]) {
         e.stopImmediatePropagation();
         var ok = false;
         try { ok = (await ozet(sifre, h[anahtar].tuz)) === h[anahtar].hash; } catch (er) {}
-        try { if (typeof ortakDb !== 'undefined' && ortakDb) ortakDb.ref('odalar/_giris_kayitlari').push({ kullaniciAdi: h[anahtar].ad, basarili: ok, tur: ok ? 'hesap' : 'başarısız', zaman: Date.now(), cihaz: (navigator.userAgent || '').slice(0, 100) }); } catch (er) {}
         if (ok) ac(anahtar); else hata.innerText = 'Hatalı kullanıcı adı veya şifre';
       }
     }, false);
@@ -2134,73 +2130,6 @@ input:focus, select:focus, textarea:focus {
       <button type="button" class="talimname-btn" onclick="openTalimname('81')">📖 81mm Talimname</button>
       <button type="button" class="talimname-btn" onclick="openTalimname('106')">📖 106mm Talimname</button>
       <button type="button" class="talimname-btn" onclick="openTalimname('120')">📖 120mm Talimname</button>
-    </div>
-  </div>
-
-  <!-- ORTAK ATIŞ GÖREVİ — hızlı erişim butonu + bildirim zili -->
-  <div id="ortakUstSatir" style="padding:8px 12px 2px;display:flex;gap:8px;align-items:stretch;">
-    <button type="button" id="ortakGorevAcBtn" class="btn ortak-giris-btn" style="flex:1;background:#1f3a5f;color:#fff;border:1.5px solid #16296b;font-weight:700;">👥 Ortak Atış Görevi</button>
-    <button type="button" id="ortakBildirimZilBtn" style="position:relative;flex:0 0 46px;background:#1f3a5f;border:1.5px solid #16296b;border-radius:8px;font-size:1.1rem;color:#fff;cursor:pointer;">
-      🔔
-      <span id="ortakBildirimRozet" style="display:none;position:absolute;top:-5px;right:-5px;background:#dc2626;color:#fff;font-size:.6rem;font-weight:800;min-width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;border:2px solid #fff;"></span>
-    </button>
-  </div>
-
-  <!-- Bildirim Merkezi — sadece kendi rolünü ilgilendiren olaylar listelenir -->
-  <div id="ortakBildirimMerkezi" style="display:none;margin:0 12px 8px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;max-height:280px;overflow-y:auto;box-shadow:0 6px 18px rgba(0,0,0,.15);">
-    <div style="padding:9px 12px;font-size:.74rem;font-weight:700;border-bottom:1px solid #e2e8f0;background:#f8fafc;">🔔 Bildirim Merkezi</div>
-    <div id="ortakBildirimMerkeziListe"></div>
-  </div>
-
-  <!-- Ortak Atış Görevi modalı -->
-  <!-- KOMUTAN/TAKIM KOMUTANI ONAY-RED-BEKLE IŞIKLARI — .right-panel'in DIŞINDA
-       tutulur, böylece İleri Gözetleyici (sağ paneli tamamen gizli olan tek rol)
-       de bu kararları görebilir. JS içeriği doldurup display:block/none yapar. -->
-  <div id="ortakDurumBanner" style="display:none;margin:0 12px 10px;padding:11px 12px;border-radius:10px;text-align:center;font-weight:700;font-size:.95rem;"></div>
-
-  <!-- YENİ BİLDİRİM POPUP — .right-panel'in DIŞINDA, bu yüzden İleri Gözetleyici
-       gibi sağ panelin gizlendiği rollerde de MUTLAKA görünür. Her olay için
-       (kritik olsun olmasın) açılır; "Tamam" Bildirim Merkezi'ni açar. -->
-  <div id="ortakYeniBildirimModal" style="display:none;position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:20px;">
-    <div id="ortakYeniBildirimKutu" style="background:#1d4ed8;border-radius:16px;max-width:420px;width:100%;padding:24px 20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);">
-      <div style="font-size:2.2rem;margin-bottom:8px;">🔔</div>
-      <div style="font-size:.72rem;font-weight:800;letter-spacing:1px;color:rgba(255,255,255,.8);text-transform:uppercase;margin-bottom:6px;">YENİ BİLDİRİM</div>
-      <div id="ortakYeniBildirimMetin" style="font-size:1.05rem;font-weight:700;color:#fff;line-height:1.4;margin-bottom:18px;"></div>
-      <button type="button" id="ortakYeniBildirimTamamBtn" style="width:100%;padding:13px;border-radius:10px;border:none;background:#fff;color:#1d4ed8;font-weight:800;font-size:.95rem;">Tamam</button>
-    </div>
-  </div>
-
-  <div id="ortakGorevModal" style="display:none;position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px;">
-    <div style="background:#fff;border-radius:14px;max-width:400px;width:100%;padding:18px;max-height:85vh;overflow-y:auto;">
-      <div style="font-size:1.05rem;font-weight:700;margin-bottom:8px;">🔗 Ortak Atış Görevi</div>
-      <div style="font-size:.76rem;color:#475569;line-height:1.5;margin-bottom:14px;">
-        Bu özellik, aynı 4 haneli kodu kullanan herkesin (Ateş İdare, Komutan, İleri Gözetleyici, Manga Personeli)
-        <b>aynı ateş görevini anlık olarak birlikte görmesini</b> sağlar. Biri hesapladığında sonuç, kodu bilen herkesin ekranında
-        aynı anda belirir. Seçtiğin role göre ekranın sadeleşir — örneğin Komutan sadece sonuçları ve onay/atış butonlarını görür,
-        İleri Gözetleyici ise sadece düzeltme panelini görür.
-      </div>
-      <div class="param-row" style="margin-bottom:12px;">
-        <label style="font-size:.82rem;font-weight:700;display:block;margin-bottom:5px;">👤 Hangi rolde giriyorsunuz?</label>
-        <div id="ortakRolButonlari" style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="ortak-rol-btn active" data-rol="ates-idare">🎯 Ateş İdare</button>
-          <button type="button" class="ortak-rol-btn" data-rol="komutan">⭐ Komutan</button>
-          <button type="button" class="ortak-rol-btn" data-rol="gozetleyici">🔭 İleri Gözetleyici</button>
-          <button type="button" class="ortak-rol-btn" data-rol="manga">👥 Manga Personeli</button>
-        </div>
-        <select id="ortakGorevRolSecim" style="display:none;">
-          <option value="ates-idare">🎯 Ateş İdare</option>
-          <option value="komutan">⭐ Komutan</option>
-          <option value="gozetleyici">🔭 İleri Gözetleyici</option>
-          <option value="manga">👥 Manga Personeli</option>
-        </select>
-      </div>
-      <button type="button" id="ortakGorevOlusturBtn" class="btn btn-primary" style="width:100%;margin-bottom:8px;">🆕 Yeni Kod Oluştur (Ortak Görev Başlat)</button>
-      <div style="text-align:center;font-size:.7rem;color:#94a3b8;margin:6px 0;">— veya —</div>
-      <input type="text" id="ortakGorevPinGiris" maxlength="4" inputmode="numeric" placeholder="Var olan 4 haneli kodu gir" style="width:100%;box-sizing:border-box;padding:11px;border:2px solid #cbd5e1;border-radius:8px;font-size:1rem;font-weight:700;letter-spacing:4px;text-align:center;margin-bottom:8px;">
-      <button type="button" id="ortakGorevKatilBtn" class="btn btn-secondary" style="width:100%;">🔑 Ortağa Gir (Katıl)</button>
-      <div id="ortakGorevModalDurum" style="font-size:.72rem;color:#b91c1c;margin-top:8px;"></div>
-      <button type="button" id="ortakGorevCikBtn" class="btn btn-secondary" style="width:100%;margin-top:14px;display:none;border-color:#dc2626;color:#b91c1c;">⏏ Odadan Çık</button>
-<button type="button" id="ortakGorevKapatBtn" class="btn btn-secondary" style="width:100%;margin-top:8px;">Kapat</button>
     </div>
   </div>
 
@@ -2439,80 +2368,6 @@ input:focus, select:focus, textarea:focus {
         </div>
       </div>
 
-      <!-- ══ ORTAK EKRAN (PIN İLE CANLI PAYLAŞIM) ══ -->
-      <div class="section-title fn-toggle" id="ortakToggle"><span>🔗 Ortak Ekran</span><span class="section-icon" id="ortakIcon">▸</span></div>
-      <div class="accordion-content" id="ortakContent">
-        <div class="param-group">
-          <div style="background:linear-gradient(160deg,#eef2ff,#dbe4ff);border:1px solid #a9bdf5;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
-            <div style="font-size:.8rem;font-weight:700;color:#1e2f6b;margin-bottom:5px;">🔗 Ortak Ekran nasıl çalışır?</div>
-            <div style="font-size:.72rem;color:#334155;line-height:1.55;">
-              1️⃣ Bir kişi <b>4 haneli bir Oda Kodu</b> belirler (veya oluşturur) ve "Bağlan"a basar.<br>
-              2️⃣ Aynı kodu bilen herkes kendi telefonundan bağlanır — hepsi <b>aynı odada</b> buluşur.<br>
-              3️⃣ Biri hesapladığında (Yan/Yükseliş/Mesafe/BH), sonuç <b>anında</b> odadaki herkesin ekranında görünür.<br>
-              4️⃣ İstersen bir <b>rol</b> seçebilirsin (Ateş İdare, Komutan, İleri Gözetleyici, Manga) —
-              ekranın role göre sadeleşir ve Komutan için onay/red/bekle butonları belirir.<br><br>
-              🔒 Kod sadece bir "oda anahtarı"dır, hassas bilgi taşımaz — sadece atış sonuçları paylaşılır.
-            </div>
-          </div>
-          <div class="param-row"><label>Oda Kodu (4 hane)</label><input type="text" id="ortakPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" style="letter-spacing:4px;font-weight:700;"></div>
-          <button class="btn btn-primary" id="ortakBaglanBtn" style="width:100%;">🔗 Bağlan</button>
-          <button class="btn btn-secondary" id="ortakKesBtn" style="width:100%;margin-top:6px;display:none;">Bağlantıyı Kes</button>
-          <div id="ortakDurum" style="font-size:.72rem;margin-top:8px;color:var(--text-sec);line-height:1.4;"></div>
-          <div id="ortakSonuc" style="display:none;margin-top:10px;padding:10px 12px;background:#1f3a5f;border-radius:8px;color:#fff;"></div>
-
-          <!-- Rol seçimi — bağlandıktan sonra görünür -->
-          <div id="rolSecimPanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,.15);">
-            <div style="font-size:.7rem;color:var(--text-sec);margin-bottom:8px;">Rolünüzü seçin — ekranınız buna göre sadeleşecek:</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-              <button class="btn btn-secondary rol-btn" data-rol="ates-idare">🎯 Ateş İdare</button>
-              <button class="btn btn-secondary rol-btn" data-rol="komutan">⭐ Komutan</button>
-              <button class="btn btn-secondary rol-btn" data-rol="gozetleyici">🔭 İleri Gözetleyici</button>
-              <button class="btn btn-secondary rol-btn" data-rol="manga" style="grid-column:span 2;">👥 Manga Personeli</button>
-            </div>
-            <div id="rolAktifGosterge" style="display:none;margin-top:8px;font-size:.72rem;padding:6px 8px;background:rgba(0,0,0,.04);border-radius:6px;"></div>
-          </div>
-
-          <!-- Bağlı kullanıcılar (presence) -->
-          <div style="margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,.15);">
-            <div style="font-size:.72rem;font-weight:700;margin-bottom:6px;">👥 Bağlı Kullanıcılar</div>
-            <div id="ortakKullanicilarListe" style="font-size:.7rem;color:var(--text-sec);">Henüz kimse yok.</div>
-          </div>
-
-          <!-- Olay Geçmişi — tam şeffaflık, herkes tüm olayları görür -->
-          <div style="margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,.15);">
-            <div style="font-size:.72rem;font-weight:700;margin-bottom:6px;">📜 Olay Geçmişi</div>
-            <div id="ortakOlayGecmisiListe" style="max-height:220px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;">
-              <div style="font-size:.68rem;color:var(--text-sec);padding:8px;">Henüz olay yok.</div>
-            </div>
-          </div>
-
-          <!-- Bağlantı Durumu / Debug — sorun yaşanırsa buradan teşhis edilir -->
-          <div style="margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,.15);">
-            <div style="font-size:.72rem;font-weight:700;margin-bottom:6px;">🛠️ Bağlantı Durumu (Sorun Giderme)</div>
-            <div id="ortakDebugPanel" style="font-size:.68rem;line-height:1.7;padding:8px 10px;background:rgba(0,0,0,.03);border-radius:8px;color:var(--text-sec);">
-              Henüz bağlanılmadı.
-            </div>
-          </div>
-
-          <!-- Giriş Kayıtları — uygulamaya kimlerin (hangi kullanıcı adıyla, ne
-               zaman, hangi cihazdan) girdiğini gösterir. Ortak Ekran PIN'inden
-               bağımsız, uygulama genelinde tutulan tek bir kayıttır. -->
-          <div style="margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,.15);">
-            <div style="font-size:.72rem;font-weight:700;margin-bottom:6px;">🔐 Giriş Kayıtları</div>
-            <button type="button" id="girisKayitlariBtn" class="btn btn-secondary" style="width:100%;margin-bottom:6px;">📋 Giriş Kayıtlarını Göster</button>
-            <div id="girisKayitlariPanel" style="display:none;max-height:260px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;">
-              <div style="font-size:.68rem;color:var(--text-sec);padding:8px;">Yükleniyor...</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-      <!-- İleri Gözetleyici rolünün sadeleştirilmiş görünümünde de kolayca
-           erişilsin diye — en üstteki asıl "Ortak Atış Görevi" butonu (sabit,
-           değişmeden) dururken, buraya da aynı işlevi açan bir kısayol eklendi. -->
-      <button type="button" id="ortakGorevAcBtnGozet" class="btn ortak-giris-btn" style="width:100%;margin:8px 0;background:#1f3a5f;color:#fff;border:1.5px solid #16296b;font-weight:700;">👥 Ortak Atış Görevi</button>
-
       <div class="section-title fn-toggle" id="gozetPanelToggle"><span>🔭 İleri Gözetleyici</span><span class="section-icon" id="gozetIcon">▸</span></div>
       <div class="accordion-content" id="gozetPanelContent">
         <div class="param-group">
@@ -2522,28 +2377,6 @@ input:focus, select:focus, textarea:focus {
           <div class="param-row"><label>Mesafe Düzeltme</label><select id="gozMesafeDir"><option value="0">Yok</option><option value="uzalt">Uzat</option><option value="kisalt">Kısalt</option></select><input type="number" id="uzatMetre" value="0" step="10" style="max-width:90px"></div>
           <button class="btn btn-gozet" id="gozetleyiciBtn">İleri Gözetleyici Uygula</button>
 
-          <!-- ══ GÖREV İSTE — Ateş İdare/Komutan'a anlık bildirilir ══ -->
-          <div id="gozetGorevBlok" style="margin-top:16px;padding-top:14px;border-top:1px dashed rgba(0,0,0,.15);">
-            <div style="font-size:.76rem;font-weight:700;margin-bottom:8px;">📨 Görev İste</div>
-            <div style="font-size:.66rem;color:var(--text-sec);margin-bottom:8px;line-height:1.4;">
-              Bir atış tipi seç ve iste — Ateş İdare ve Komutan'ın ekranında anlık uyarı olarak çıkar.
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-              <button type="button" class="btn btn-secondary gozet-gorev-btn" data-gorev="paralel">📐 Paralel Demet</button>
-              <button type="button" class="btn btn-secondary gozet-gorev-btn" data-gorev="kapali">🎯 Kapalı Demet</button>
-              <button type="button" class="btn btn-secondary gozet-gorev-btn" data-gorev="aydinlatma">🔥 Aydınlatma</button>
-              <button type="button" class="btn btn-secondary gozet-gorev-btn" data-gorev="sis">💨 Sis</button>
-            </div>
-            <button type="button" class="btn btn-secondary gozet-gorev-btn" data-gorev="konvoy" style="width:100%;margin-bottom:8px;">🚗 Konvoy Atışı</button>
-
-            <div id="gozetKonvoyDetay" style="display:none;margin-bottom:8px;">
-              <div class="param-row"><label>Konvoy Koordinatı</label><input type="text" id="gozetKonvoyGrid" placeholder="37S CB 54000 53000"></div>
-              <div class="param-row"><label>İstikamet Açısı (milyem)</label><input type="number" id="gozetKonvoyIstikamet" placeholder="örn. 1200"></div>
-            </div>
-
-            <button type="button" class="btn btn-primary" id="gozetGorevIsteBtn" style="width:100%;">📨 Görevi İste</button>
-            <div id="gozetGorevDurum" style="font-size:.68rem;margin-top:6px;color:var(--text-sec);"></div>
-          </div>
         </div>
       </div>
 
@@ -2788,46 +2621,6 @@ input:focus, select:focus, textarea:focus {
 
     <!-- RIGHT PANEL -->
     <div class="right-panel">
-
-      <!-- Ortak Ekran: herkese görünen atış durumu + onay rozetleri -->
-      <div id="ortakBildirimBanner" class="ortak-bildirim-banner" style="display:none;"></div>
-      <div id="gozetIstekPanel" style="display:none;margin-bottom:10px;padding:11px 12px;border-radius:10px;background:#0369a1;color:#fff;">
-        <div style="font-size:.66rem;opacity:.85;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px;">🔭 İleri Gözetleyici İstiyor</div>
-        <div id="gozetIstekMetin" style="font-weight:700;font-size:.86rem;margin-bottom:8px;"></div>
-        <button type="button" id="konvoyAktarBtn" style="display:none;width:100%;padding:8px;border-radius:8px;border:none;background:#fff;color:#0369a1;font-weight:700;font-size:.75rem;margin-bottom:6px;">📋 Konvoy Panosuna Aktar</button>
-        <button type="button" id="gozetIstekKarsilandiBtn" style="width:100%;padding:8px;border-radius:8px;border:none;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:.75rem;">✓ Karşılandı, Kapat</button>
-      </div>
-      <div id="ortakOnayRozetleri" style="display:none;margin-bottom:10px;font-size:.72rem;line-height:1.6;"></div>
-
-      <!-- Komutan / Takım Komutanı / Manga aksiyon butonları (sadece o rol seçiliyken görünür) -->
-      <div id="komutanAksiyonPanel" style="display:none;margin-bottom:12px;padding:10px;background:rgba(0,0,0,.03);border-radius:10px;">
-        <div style="font-size:.72rem;font-weight:700;margin-bottom:6px;">⭐ Komutan Kararı</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
-          <button class="btn btn-secondary" id="komutanOnayBtn" style="background:#dcfce7;color:#166534;font-weight:700;">✅ Onayla</button>
-          <button class="btn btn-secondary" id="komutanRedBtn" style="background:#fee2e2;color:#b91c1c;font-weight:700;">❌ Reddet</button>
-          <button class="btn btn-secondary" id="komutanBekleBtn" style="background:#fef3c7;color:#92400e;font-weight:700;">⏸️ Bekle</button>
-        </div>
-        <div style="font-size:.68rem;font-weight:700;margin-bottom:6px;color:var(--text-sec);">Diğer İşlemler</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="btn btn-secondary" id="komutanAtesSerbestBtn" style="background:#dc2626;color:#fff;font-weight:700;grid-column:span 2;">🔥 ATEŞ SERBEST</button>
-          <button class="btn btn-secondary" id="komutanIptalBtn" style="background:#fff;color:#b91c1c;border:2px solid #b91c1c;font-weight:700;">⛔ Görev İptal</button>
-          <button class="btn btn-secondary" id="komutanYeniHedefBtn" style="background:#fff;color:#1d4ed8;border:2px solid #1d4ed8;font-weight:700;">🎯 Yeni Hedef Talebi</button>
-        </div>
-      </div>
-      <div id="mangaAksiyonPanel" style="display:none;margin-bottom:12px;padding:10px;background:rgba(0,0,0,.03);border-radius:10px;">
-        <div style="font-size:.72rem;font-weight:700;margin-bottom:6px;">👥 Manga Personeli Durumu</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button class="btn btn-secondary manga-durum-btn" data-durum="hazir" style="background:#dcfce7;color:#166534;font-weight:700;">✅ Hazır</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="hazir-degil" style="background:#fee2e2;color:#b91c1c;font-weight:700;">⏳ Hazır Değil</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="atis-1" style="background:#fff7ed;color:#c2410c;font-weight:700;grid-column:span 2;">🔥 1. Atış Yapıldı</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="atis-2" style="background:#fff7ed;color:#c2410c;font-weight:700;grid-column:span 2;">🔥 2. Atış Yapıldı</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="atis-3" style="background:#fff7ed;color:#c2410c;font-weight:700;grid-column:span 2;">🔥 3. Atış Yapıldı</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="ariza" style="background:#fee2e2;color:#b91c1c;font-weight:700;">⚠️ Arıza Var</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="muhimmat-hazir" style="background:#dbeafe;color:#1d4ed8;font-weight:700;">📦 Mühimmat Hazır</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="muhimmat-bitti" style="background:#fee2e2;color:#b91c1c;font-weight:700;grid-column:span 2;">❌ Mühimmat Bitti</button>
-          <button class="btn btn-secondary manga-durum-btn" data-durum="dikkat-dustu" style="background:#fef3c7;color:#92400e;font-weight:700;grid-column:span 2;">⚠️ Dikkat Düştü</button>
-        </div>
-      </div>
 
       <div id="sonucAlan">
         <div class="result-empty">
@@ -3691,688 +3484,6 @@ body {
 
 <script>
 
-    // ══════════════════════════════════════════════════════════════════
-    // ORTAK EKRAN — Firebase Realtime Database ile PIN kodu üzerinden
-    // birden fazla cihaz arasında canlı sonuç paylaşımı.
-    // ══════════════════════════════════════════════════════════════════
-    const firebaseConfig = {
-      apiKey: "AIzaSyCZAft555ZY8D50m_wufeKgbduQt1BIbDI",
-      authDomain: "havan-ortak.firebaseapp.com",
-      databaseURL: "https://havan-ortak-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "havan-ortak",
-      storageBucket: "havan-ortak.firebasestorage.app",
-      messagingSenderId: "226160116822",
-      appId: "1:226160116822:web:5c68faefc47ad1ac1867f7",
-      measurementId: "G-WK51NW95WS"
-    };
-    let ortakDb = null;
-    let ortakRef = null;
-    let ortakAktifPin = null;
-    try {
-        if (typeof firebase !== 'undefined') {
-            firebase.initializeApp(firebaseConfig);
-            ortakDb = firebase.database();
-        }
-    } catch (e) {
-        console.warn('[Ortak Ekran] Firebase başlatılamadı:', e);
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // HATA GÖRÜNÜRLÜĞÜ — Firebase izin/bağlantı hataları eskiden sessizce
-    // yutuluyordu (sadece console.warn), bu yüzden "hiçbir şey gelmiyor"
-    // sorununun GERÇEK sebebi (örn. güvenlik kuralı reddi) hiç görülemiyordu.
-    // Artık her hata hem ekranda (Ortak Durum + Debug paneli) gösteriliyor.
-    // ══════════════════════════════════════════════════════════════════
-    function ortakHataGoster(baglam, err) {
-        const mesaj = (err && err.message) ? err.message : String(err);
-        console.error('[Ortak Ekran] ' + baglam + ':', err);
-        const durumEl = document.getElementById('ortakDurum');
-        if (durumEl) durumEl.innerHTML = `⚠️ <b>${baglam}</b> başarısız: ${mesaj}<br><span style="font-size:.65rem;color:#b91c1c;">Firebase güvenlik kuralları veya bağlantı sorunu olabilir.</span>`;
-        ortakDebugGuncelle(baglam + ' HATA: ' + mesaj);
-    }
-    function ortakDebugGuncelle(sonOlay) {
-        const el = document.getElementById('ortakDebugPanel');
-        if (!el) return;
-        el.innerHTML = `
-            <div>Firebase: <b>${ortakDb ? '✅ bağlı' : '❌ yok'}</b></div>
-            <div>Oda (PIN): <b>${ortakAktifPin || '—'}</b></div>
-            <div>Rol: <b>${ortakAktifRol || '—'}</b></div>
-            <div>Kullanıcı ID: <b>${ortakKullaniciId()}</b></div>
-            <div>Alınan olay sayısı: <b>${ortakOlayGecmisi.length}</b></div>
-            <div>Son işlem: <b>${sonOlay || '—'}</b></div>
-        `;
-    }
-
-    function ortakBaglan() {
-        const pinEl = document.getElementById('ortakPin');
-        const durumEl = document.getElementById('ortakDurum');
-        const pin = (pinEl.value || '').trim();
-        if (!/^\d{4}$/.test(pin)) {
-            durumEl.textContent = '⚠️ Lütfen 4 haneli bir kod girin.';
-            return;
-        }
-        if (!ortakDb) {
-            durumEl.textContent = '⚠️ Ortak Ekran şu an kullanılamıyor (bağlantı kurulamadı).';
-            return;
-        }
-        if (ortakRef) ortakRef.off();
-        ortakAktifPin = pin;
-        ortakRef = ortakDb.ref('odalar/' + pin + '/state/sonuc');
-        ortakRef.on('value', function(snap) {
-            const veri = snap.val();
-            const sonucEl = document.getElementById('ortakSonuc');
-            if (!veri) { sonucEl.style.display = 'none'; return; }
-            const zaman = veri.zaman ? new Date(veri.zaman).toLocaleTimeString('tr-TR') : '';
-            sonucEl.style.display = 'block';
-            const ozelBasliklar = { demet: '📐 Demet Sonucu', konvoy: '🚗 Konvoy Sonucu', sis: '💨 Sis Perdesi Sonucu', aydinlatma: '🔥 Koordineli Aydınlatma Sonucu', karsilastir: '📊 3 Namlu Karşılaştırma', uchedef: '🎯 3 Ayrı Hedef Sonucu' };
-            if (veri.tip && veri.tip !== 'tek') {
-                // Demet / Konvoy / Sis / Aydınlatma / Karşılaştırma — özel görev sonucu
-                sonucEl.innerHTML = `<div style="font-size:.62rem;opacity:.65;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;">🔗 ORTAK SONUÇ · ${ozelBasliklar[veri.tip] || veri.baslik || 'Özel Görev'} · ${zaman}</div>
-                    <div style="font-size:.8rem;line-height:1.5;">${veri.ozet || ''}</div>`;
-            } else {
-                // Tek hedef (Yan/Yükseliş/Mesafe/BH)
-                sonucEl.innerHTML = `<div style="font-size:.62rem;opacity:.65;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px;">🔗 ORTAK SONUÇ · ${zaman}</div>
-                    <div style="display:flex;gap:12px;flex-wrap:wrap;font-family:'DM Mono',monospace;">
-                        <div><div style="font-size:.54rem;opacity:.6;">YAN</div><div style="font-size:1.05rem;font-weight:700;">${veri.yan ?? '-'}</div></div>
-                        <div><div style="font-size:.54rem;opacity:.6;">YÜKSELİŞ</div><div style="font-size:1.05rem;font-weight:700;">${veri.yukselis ?? '-'}</div></div>
-                        <div><div style="font-size:.54rem;opacity:.6;">MESAFE</div><div style="font-size:1.05rem;font-weight:700;">${veri.mesafe ?? '-'} m</div></div>
-                        <div><div style="font-size:.54rem;opacity:.6;">BH</div><div style="font-size:1.05rem;font-weight:700;">${veri.bh ?? '-'}</div></div>
-                    </div>`;
-            }
-        }, function (err) { ortakHataGoster('Sonuç dinleme', err); });
-        durumEl.textContent = `✅ "${pin}" koduna bağlandın. Bu kodu kullanan herkesle sonuçlar anlık paylaşılıyor.`;
-        document.getElementById('ortakBaglanBtn').classList.add('ortak-bagli');
-        document.getElementById('ortakBaglanBtn').style.display = 'none';
-        document.getElementById('ortakKesBtn').style.display = 'block';
-        pinEl.disabled = true;
-        const rp = document.getElementById('rolSecimPanel'); if (rp) rp.style.display = 'block';
-        // Rol seçilmesini BEKLEMEDEN, bağlanır bağlanmaz düzeltme/görev-isteği
-        // dinleyicilerini de başlat — aksi halde rol seçmeyen kişi hiçbir
-        // "İleri Gözetleyici düzeltmesi" veya görev isteği uyarısı görmez.
-        ortakKatilmaZamani = Date.now();
-        ortakDurumDinle();
-        ortakEventDinle();
-        ortakIstekDinle();
-        ortakPresenceBaslat();
-        ortakDebugGuncelle('Bağlanıldı (' + new Date().toLocaleTimeString('tr-TR') + ')');
-        // Bildirim Merkezi'ni zile basmaya gerek kalmadan otomatik açık göster —
-        // bağlanan ilk kişi bile onu hemen bulsun.
-        const _bm = document.getElementById('ortakBildirimMerkezi');
-        if (_bm) _bm.style.display = 'block';
-        // Bildirim Merkezi artık bağlanır bağlanmaz otomatik AÇIK görünür —
-        // ilk defa giren kişi zil butonunu aramak zorunda kalmasın.
-        const bm = document.getElementById('ortakBildirimMerkezi');
-        if (bm) bm.style.display = 'block';
-    }
-
-    let ortakDurumRef = null;
-    let ortakAktifRol = null;
-
-    function ortakKes() {
-        if (ortakRef) ortakRef.off();
-        if (ortakDurumRef) ortakDurumRef.off();
-        if (ortakEventRef) ortakEventRef.off();
-        if (ortakIstekRef) ortakIstekRef.off();
-        ortakPresenceDurdur();
-        ortakRef = null;
-        ortakDurumRef = null;
-        ortakEventRef = null;
-        ortakIstekRef = null;
-        ortakAktifPin = null;
-        document.getElementById('ortakDurum').textContent = 'Bağlantı kesildi.';
-        document.getElementById('ortakSonuc').style.display = 'none';
-        document.getElementById('ortakBaglanBtn').classList.remove('ortak-bagli');
-        document.getElementById('ortakBaglanBtn').style.display = 'block';
-        document.getElementById('ortakKesBtn').style.display = 'none';
-        document.getElementById('ortakPin').disabled = false;
-        const rp = document.getElementById('rolSecimPanel'); if (rp) rp.style.display = 'none';
-        ortakRolUygula(null);
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // ROL SİSTEMİ — Ateş İdare / Komutan / Takım Komutanı / İleri
-    // Gözetleyici / Manga Personeli. Rol seçimi ekranı sadeleştirir ve
-    // (varsa) Komutan/Takım Komutanı için onay/bekle/serbest/iptal
-    // butonlarını gösterir. Tüm roller aynı PIN odasına bağlıdır.
-    // ══════════════════════════════════════════════════════════════════
-    function ortakRolUygula(rol) {
-        ortakAktifRol = rol;
-        document.body.classList.remove('rol-komutan', 'rol-manga', 'rol-gozetleyici', 'rol-ates-idare');
-        // Hem modaldaki hem "Ortak Ekran" panelindeki rol butonlarında, seçilen
-        // butonun farklı renkle (aktif) göründüğünden emin ol.
-        document.querySelectorAll('.rol-btn, .ortak-rol-btn').forEach(function (b) {
-            b.classList.toggle('active', b.dataset.rol === rol);
-        });
-        const gosterge = document.getElementById('rolAktifGosterge');
-        if (!rol) { if (gosterge) gosterge.style.display = 'none'; return; }
-        document.body.classList.add('rol-' + rol);
-        const isimler = { 'ates-idare': '🎯 Ateş İdare (tam erişim)', 'komutan': '⭐ Komutan', 'gozetleyici': '🔭 İleri Gözetleyici', 'manga': '👥 Manga Personeli' };
-        if (gosterge) { gosterge.style.display = 'block'; gosterge.innerHTML = `Aktif rol: <b>${isimler[rol] || rol}</b>`; }
-        // Rol seçilince o kişi de aynı odadaki durum, bildirim ve görev isteği bilgisini görsün
-        ortakDurumDinle();
-        ortakEventDinle();
-        ortakIstekDinle();
-        ortakPresenceBaslat(); // presence kaydını yeni role göre günceller
-        ortakDebugGuncelle('Rol seçildi: ' + rol);
-    }
-
-    // Ortak odadaki "atış durumu" ve onayları herkes (rol fark etmeksizin) görsün diye dinler.
-    function ortakDurumDinle() {
-        if (!ortakDb || !ortakAktifPin) return;
-        if (ortakDurumRef) ortakDurumRef.off();
-        ortakDurumRef = ortakDb.ref('odalar/' + ortakAktifPin + '/state/durum');
-        ortakDurumRef.on('value', function (snap) {
-            const d = snap.val();
-            const banner = document.getElementById('ortakDurumBanner');
-            const rozetler = document.getElementById('ortakOnayRozetleri');
-            if (rozetler) rozetler.style.display = 'none'; // artık ışıklarla birleşti, ayrı rozete gerek yok
-            if (!d || (!d.komutanDurum && !d.takimDurum)) { if (banner) banner.style.display = 'none'; return; }
-
-            // Her rol için ışık/metin üretir: onay→yeşil, red→kırmızı, bekle→sarı yanıp sönen
-            // Sağdaki ✕ butonu, ışığı MANUEL olarak temizler (Komutan yeni bir karar
-            // vermeden de, ışığın "takılı" kalmasını istemeyen herkes kapatabilir).
-            function isikHtml(etiket, durum, zaman, grup) {
-                if (!durum) return '';
-                const saat = zaman ? new Date(zaman).toLocaleTimeString('tr-TR') : '';
-                const kapatBtn = `<button type="button" class="ortak-durum-kapat" data-grup="${grup}" title="Kapat" style="background:rgba(255,255,255,.25);border:none;color:#fff;border-radius:50%;width:22px;height:22px;font-weight:800;cursor:pointer;flex-shrink:0;">✕</button>`;
-                if (durum === 'onay') {
-                    return `<div style="display:flex;align-items:center;gap:8px;background:#16a34a;color:#fff;border-radius:8px;padding:9px 12px;margin-bottom:6px;">
-                        <span style="width:12px;height:12px;border-radius:50%;background:#fff;flex-shrink:0;"></span>
-                        <span style="font-weight:700;flex:1;">✅ ${etiket} ONAYLADI</span>
-                        <span style="font-size:.66rem;opacity:.85;">${saat}</span>
-                        ${kapatBtn}
-                    </div>`;
-                } else if (durum === 'red') {
-                    return `<div style="display:flex;align-items:center;gap:8px;background:#dc2626;color:#fff;border-radius:8px;padding:9px 12px;margin-bottom:6px;">
-                        <span style="width:12px;height:12px;border-radius:50%;background:#fff;flex-shrink:0;"></span>
-                        <span style="font-weight:700;flex:1;">❌ ${etiket} REDDETTİ</span>
-                        <span style="font-size:.66rem;opacity:.85;">${saat}</span>
-                        ${kapatBtn}
-                    </div>`;
-                } else if (durum === 'bekle') {
-                    return `<div class="ortak-bekle-yanip-soner" style="display:flex;align-items:center;gap:8px;background:#f59e0b;color:#fff;border-radius:8px;padding:9px 12px;margin-bottom:6px;">
-                        <span style="width:12px;height:12px;border-radius:50%;background:#fff;flex-shrink:0;"></span>
-                        <span style="font-weight:700;flex:1;">⏸️ ${etiket}: BEKLE</span>
-                        <span style="font-size:.66rem;opacity:.85;">${saat}</span>
-                        ${kapatBtn}
-                    </div>`;
-                }
-                return '';
-            }
-
-            if (banner) {
-                const html = isikHtml('KOMUTAN', d.komutanDurum, d.komutanZaman, 'komutan') + isikHtml('TAKIM KOMUTANI', d.takimDurum, d.takimZaman, 'takim');
-                if (html) { banner.style.display = 'block'; banner.style.background = 'transparent'; banner.innerHTML = html; }
-                else { banner.style.display = 'none'; }
-            }
-        }, function (err) { ortakHataGoster('Durum dinleme', err); });
-    }
-
-    // Komutan/Takım Komutanı aksiyonlarını Firebase'e yazar (herkes anlık görür).
-    function ortakDurumYaz(alanlar) {
-        if (!ortakDb || !ortakAktifPin) { alert('Önce bir odaya bağlanın (Ortak Ekran).'); return; }
-        ortakDb.ref('odalar/' + ortakAktifPin + '/state/durum').update(alanlar)
-            .catch(function (err) { ortakHataGoster('Durum yazma', err); });
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // OLAY TABANLI MİMARİ (EVENT LOG) — "Ortak Görev" modülünün çekirdeği.
-    // ESKİ sistemde her bildirim/istek bir önceki kaydın ÜZERİNE YAZILIYORDU
-    // (set()) — bu yüzden olay geçmişi tutulamıyordu ve aynı anda iki kişi
-    // işlem yaptığında biri diğerini SİLİYORDU. Artık her olay
-    // rooms/{PIN}/events altına push() ile EKLENİYOR — hiçbir olay bir
-    // öncekini silmez, tam geçmiş kalıcı olarak (oda açık kaldığı sürece) tutulur.
-    //
-    // Her olay şu alanları taşır: tip, mesaj, detay, gonderenRol, gonderenAd,
-    // gonderenId, hedefRoller[] (bu olayı kimin görmesi gerektiği), onemli
-    // (kritik mi — ses/titreşim/kırmızı banner tetikler), zaman, cihaz.
-    //
-    // NOT (dürüstlük payı): IP adresi veya kimlik doğrulamalı oturum bilgisi,
-    // bir sunucu/kimlik doğrulama katmanı olmadan (statik site + Firebase RTDB)
-    // teknik olarak tarayıcıdan elde edilemez. Bu yüzden "hangi cihazdan"
-    // bilgisi, tarayıcının kendi bildirdiği user-agent (cihaz/tarayıcı türü)
-    // ile sınırlıdır — bu, tarayıcı ortamında ulaşılabilecek en gerçekçi veridir.
-    // ══════════════════════════════════════════════════════════════════
-
-    // Kalıcı, cihaza özel anonim kimlik (aynı tarayıcıda oturumlar arası sabit kalır)
-    function ortakKullaniciId() {
-        try {
-            let id = localStorage.getItem('hais_ortak_uid');
-            if (!id) { id = 'u_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('hais_ortak_uid', id); }
-            return id;
-        } catch (e) { return 'u_gecici_' + Math.floor(Math.random() * 100000); }
-    }
-    function ortakKullaniciAd() {
-        try { return localStorage.getItem('hais_ortak_ad') || ''; } catch (e) { return ''; }
-    }
-    function ortakKullaniciAdAyarla(ad) {
-        try { localStorage.setItem('hais_ortak_ad', ad || ''); } catch (e) {}
-    }
-
-    let ortakEventRef = null;
-    let ortakKatilmaZamani = 0;
-    let ortakOlayGecmisi = [];
-    let ortakOkunmamisSayisi = 0;
-    const ORTAK_TUM_ROLLER = ['ates-idare', 'komutan', 'takim-komutani', 'gozetleyici', 'manga'];
-    const ORTAK_OLAY_IKON = { 'hedef': '🎯', 'duzeltme': '🔭', 'istek': '📨', 'atis-verisi': '🧮', 'komutan-karar': '⭐', 'takim-durum': '🎖️', 'manga-durum': '👥' };
-    const ORTAK_ROL_ETIKET = { 'ates-idare': 'Ateş İdare', 'komutan': 'Komutan', 'takim-komutani': 'Takım K.', 'gozetleyici': 'İleri Gözet.', 'manga': 'Manga' };
-
-    // Yeni bir olay oluşturup rooms/{PIN}/events altına EKLER (asla üzerine yazmaz).
-    function ortakOlayGonder(tip, mesaj, hedefRoller, opts) {
-        if (!ortakDb || !ortakAktifPin) return;
-        opts = opts || {};
-        const olay = {
-            tip: tip,
-            mesaj: mesaj,
-            detay: opts.detay || null,
-            gonderenRol: ortakAktifRol || 'bilinmiyor',
-            gonderenAd: ortakKullaniciAd(),
-            gonderenId: ortakKullaniciId(),
-            hedefRoller: (hedefRoller && hedefRoller.length) ? hedefRoller : ORTAK_TUM_ROLLER,
-            onemli: !!opts.onemli,
-            zaman: Date.now(),
-            cihaz: (navigator.userAgent || '').slice(0, 90)
-        };
-        ortakDb.ref('odalar/' + ortakAktifPin + '/olaylar').push(olay)
-            .then(function () { ortakDebugGuncelle('Olay gönderildi: ' + tip); })
-            .catch(function (err) { ortakHataGoster('Olay gönderme', err); });
-    }
-    // Geriye dönük uyumluluk: eski çağrılar varsa sessizce genel olaya çevrilir.
-    function ortakBildirimGonder(mesaj) { ortakOlayGonder('bildirim', mesaj, null, {}); }
-
-    // İki kısa "bip" sesi — Web Audio ile üretilir, ayrı bir ses dosyası gerekmez.
-    function ortakSesUyari() {
-        try {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            const ctx = new Ctx();
-            function bip(freq, gecikme) {
-                setTimeout(function () {
-                    try {
-                        const o = ctx.createOscillator(), g = ctx.createGain();
-                        o.connect(g); g.connect(ctx.destination);
-                        o.frequency.value = freq;
-                        g.gain.setValueAtTime(.22, ctx.currentTime);
-                        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .22);
-                        o.start(); o.stop(ctx.currentTime + .22);
-                    } catch (e) {}
-                }, gecikme);
-            }
-            bip(880, 0); bip(1046, 220);
-        } catch (e) {}
-    }
-
-    // Kritik olay: ses + titreşim + kırmızı/turuncu yanıp sönen büyük banner
-    function ortakKritikUyariGoster(olay) {
-        ortakSesUyari();
-        if (navigator.vibrate) { try { navigator.vibrate([220, 90, 220, 90, 220]); } catch (e) {} }
-        const el = document.getElementById('ortakBildirimBanner');
-        if (!el) return;
-        el.classList.add('ortak-kritik');
-        el.style.display = 'flex';
-        el.innerHTML = `<span class="ortak-bildirim-isik"></span><span style="flex:1;text-align:left;font-weight:800;">🚨 ${olay.mesaj}</span>`;
-        clearTimeout(window.__ortakBildirimTimeout);
-        window.__ortakBildirimTimeout = setTimeout(function () { el.style.display = 'none'; el.classList.remove('ortak-kritik'); }, 14000);
-    }
-    // Normal (kritik olmayan) olay: standart mavi yanıp sönen ışıklı banner
-    function ortakBildirimGoster(olay) {
-        const el = document.getElementById('ortakBildirimBanner');
-        if (!el) return;
-        el.classList.remove('ortak-kritik');
-        el.style.display = 'flex';
-        el.innerHTML = `<span class="ortak-bildirim-isik"></span><span style="flex:1;text-align:left;">${olay.mesaj}</span>`;
-        clearTimeout(window.__ortakBildirimTimeout);
-        window.__ortakBildirimTimeout = setTimeout(function () { el.style.display = 'none'; }, 10000);
-    }
-
-    // BÜYÜK POPUP — .right-panel'in dışında olduğu için rol ne olursa olsun
-    // (İleri Gözetleyici dahil, sağ panel gizli olsa bile) mutlaka görünür.
-    // Her bildirimde (kritik olsun olmasın) açılır ve ses/titreşim verir.
-    function ortakYeniBildirimPopupGoster(olay) {
-        ortakSesUyari();
-        if (navigator.vibrate) { try { navigator.vibrate(olay.onemli ? [220, 90, 220, 90, 220] : 150); } catch (e) {} }
-        const modal = document.getElementById('ortakYeniBildirimModal');
-        const kutu = document.getElementById('ortakYeniBildirimKutu');
-        const metin = document.getElementById('ortakYeniBildirimMetin');
-        if (!modal || !metin) return;
-        metin.textContent = olay.mesaj;
-        if (kutu) kutu.style.background = olay.onemli ? '#dc2626' : '#1d4ed8';
-        modal.style.display = 'flex';
-    }
-    // "Tamam" — popup'ı kapatır ve doğrudan Bildirim Merkezi'ni açar.
-    function ortakBildirimMerkeziAc() {
-        const panel = document.getElementById('ortakBildirimMerkezi');
-        if (panel) { panel.style.display = 'block'; panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-        ortakOkunmamisSayisi = 0;
-        ortakBildirimRozetGuncelle();
-    }
-
-    // Anlık aksiyon butonlarına basan kişi ("Ateş Serbest" vb.) kendi
-    // bildirimini görmez (tasarım gereği) — bu yüzden GÖNDERENE de kısa
-    // süreli, göz ardı edilemez bir "✅ Gönderildi" onayı gösterilir.
-    function ortakGonderimOnayGoster(mesaj) {
-        let el = document.getElementById('ortakGonderimToast');
-        if (!el) {
-            el = document.createElement('div');
-            el.id = 'ortakGonderimToast';
-            el.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:11px 18px;border-radius:22px;font-size:.82rem;font-weight:700;z-index:7000;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:90%;text-align:center;';
-            document.body.appendChild(el);
-        }
-        el.textContent = '✅ Gönderildi: ' + mesaj;
-        el.style.display = 'block';
-        clearTimeout(window.__ortakToastTimeout);
-        window.__ortakToastTimeout = setTimeout(function () { el.style.display = 'none'; }, 2500);
-    }
-
-    function ortakBildirimRozetGuncelle() {
-        const rozet = document.getElementById('ortakBildirimRozet');
-        if (!rozet) return;
-        if (ortakOkunmamisSayisi > 0) { rozet.style.display = 'flex'; rozet.textContent = ortakOkunmamisSayisi > 9 ? '9+' : String(ortakOkunmamisSayisi); }
-        else { rozet.style.display = 'none'; }
-    }
-    function ortakBildirimMerkeziAcKapat() {
-        const panel = document.getElementById('ortakBildirimMerkezi');
-        if (!panel) return;
-        const acik = panel.style.display === 'block';
-        panel.style.display = acik ? 'none' : 'block';
-        if (!acik) { ortakOkunmamisSayisi = 0; ortakBildirimRozetGuncelle(); }
-    }
-
-    // Hem "Olay Geçmişi" panelini (herkese, tüm olaylar — tam şeffaflık) hem
-    // "Bildirim Merkezi" listesini (sadece kendi rolünü ilgilendirenler) çizer.
-    function ortakOlayGecmisiCiz() {
-        const liste = document.getElementById('ortakOlayGecmisiListe');
-        const merkezListe = document.getElementById('ortakBildirimMerkeziListe');
-        const kendiRol = ortakAktifRol;
-        const kendiId = ortakKullaniciId();
-        [liste, merkezListe].forEach(function (kapsayici) {
-            if (!kapsayici) return;
-            const sadeceRolume = kapsayici.id === 'ortakBildirimMerkeziListe';
-            // Kendi rolünü ilgilendiren olaylar VEYA kendi gönderdiğin olaylar (komut
-            // verenin kendi komutunu da bu ekranda görmesi için) gösterilir.
-            const gosterilecekler = sadeceRolume
-                ? ortakOlayGecmisi.filter(function (o) { return !o.hedefRoller || o.hedefRoller.indexOf(kendiRol) !== -1 || o.gonderenId === kendiId; })
-                : ortakOlayGecmisi;
-            const ters = gosterilecekler.slice().reverse().slice(0, 40);
-            if (!ters.length) { kapsayici.innerHTML = '<div style="font-size:.68rem;color:var(--text-sec);padding:8px;">Henüz olay yok.</div>'; return; }
-            kapsayici.innerHTML = ters.map(function (o) {
-                const saat = new Date(o.zaman).toLocaleTimeString('tr-TR');
-                const ikon = ORTAK_OLAY_IKON[o.tip] || '📌';
-                const rolEt = ORTAK_ROL_ETIKET[o.gonderenRol] || o.gonderenRol;
-                const kendiEtiket = (o.gonderenId === kendiId) ? ' <span style="opacity:.55;">(sen)</span>' : '';
-                return `<div style="padding:7px 9px;border-bottom:1px solid rgba(0,0,0,.06);${o.onemli ? 'background:rgba(220,38,38,.06);' : ''}">
-                    <div style="font-size:.76rem;font-weight:600;">${ikon} ${o.mesaj}</div>
-                    <div style="font-size:.6rem;color:var(--text-sec);margin-top:2px;">${rolEt}${kendiEtiket} · ${saat}</div>
-                </div>`;
-            }).join('');
-        });
-    }
-
-    // Ana olay dinleyici — odadaki son 80 olayı alır, geçmişe ekler; sadece
-    // KENDİ rolünü ilgilendiren + odaya BAĞLANDIKTAN SONRA gelen olaylar için
-    // bildirim/ses/titreşim üretir (eski geçmişi "yeni bildirim" gibi göstermez).
-    function ortakEventDinle() {
-        if (!ortakDb || !ortakAktifPin) return;
-        if (ortakEventRef) ortakEventRef.off();
-        ortakOlayGecmisi = [];
-        ortakOkunmamisSayisi = 0;
-        ortakBildirimRozetGuncelle();
-        ortakEventRef = ortakDb.ref('odalar/' + ortakAktifPin + '/olaylar').limitToLast(80);
-        ortakEventRef.on('child_added', function (snap) {
-            const olay = snap.val();
-            if (!olay) return;
-            olay._id = snap.key;
-            ortakOlayGecmisi.push(olay);
-            ortakOlayGecmisiCiz();
-            ortakDebugGuncelle('Olay alındı: ' + olay.tip);
-
-            const kendiRol = ortakAktifRol;
-            // Rol henüz seçilmediyse (kendiRol=null) HER ŞEYİ göster — filtrelemek
-            // için bir rol yoksa kısıtlama yapılmamalı, aksi halde rol seçmeyen
-            // kişi hiçbir bildirim göremez.
-            const banaMi = !olay.hedefRoller || !kendiRol || olay.hedefRoller.indexOf(kendiRol) !== -1;
-            const kendimMi = olay.gonderenId === ortakKullaniciId();
-            const yeniMi = olay.zaman > ortakKatilmaZamani;
-
-            if (banaMi && !kendimMi && yeniMi) {
-                ortakOkunmamisSayisi++;
-                ortakBildirimRozetGuncelle();
-                // Banner: sağ panel görünür olan roller için (ek bilgi katmanı)
-                if (olay.onemli) ortakKritikUyariGoster(olay);
-                else ortakBildirimGoster(olay);
-                // Popup: TÜM rollerde (sağ panel gizli olsa bile) mutlaka görünür + her zaman sesli
-                ortakYeniBildirimPopupGoster(olay);
-            }
-        }, function (err) { ortakHataGoster('Olay dinleme', err); });
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // PRESENCE — kim çevrimiçi, kim ne zaman görüldü. Bağlantı koparsa
-    // (sekme kapanır, internet gider vb.) Firebase'in kendi onDisconnect()
-    // mekanizması OTOMATİK olarak "çevrimdışı" işaretler — elle kapatmaya gerek yok.
-    // ══════════════════════════════════════════════════════════════════
-    let ortakUserRef = null;
-    let ortakUsersListRef = null;
-    function ortakPresenceBaslat() {
-        if (!ortakDb || !ortakAktifPin) return;
-        const uid = ortakKullaniciId();
-        ortakUserRef = ortakDb.ref('odalar/' + ortakAktifPin + '/durum/kullanicilar/' + uid);
-        const veri = { rol: ortakAktifRol || 'bilinmiyor', ad: ortakKullaniciAd(), cevrimici: true, sonGorulme: Date.now(), cihaz: (navigator.userAgent || '').slice(0, 60) };
-        ortakUserRef.set(veri).catch(function (err) { ortakHataGoster('Presence yazma', err); });
-        ortakUserRef.onDisconnect().update({ cevrimici: false, sonGorulme: Date.now() });
-
-        if (ortakUsersListRef) ortakUsersListRef.off();
-        ortakUsersListRef = ortakDb.ref('odalar/' + ortakAktifPin + '/durum/kullanicilar');
-        ortakUsersListRef.on('value', function (snap) {
-            const kullanicilar = snap.val() || {};
-            const el = document.getElementById('ortakKullanicilarListe');
-            if (!el) return;
-            const satirlar = Object.keys(kullanicilar).map(function (k) {
-                const u = kullanicilar[k] || {};
-                const rolEt = ORTAK_ROL_ETIKET[u.rol] || u.rol || '?';
-                const nokta = u.cevrimici ? '#16a34a' : '#94a3b8';
-                const durumTxt = u.cevrimici ? 'çevrimiçi' : ('son görülme: ' + new Date(u.sonGorulme || 0).toLocaleTimeString('tr-TR'));
-                return `<div style="display:flex;align-items:center;gap:6px;font-size:.7rem;padding:3px 0;">
-                    <span style="width:8px;height:8px;border-radius:50%;background:${nokta};flex-shrink:0;"></span>
-                    <span style="font-weight:600;">${rolEt}${u.ad ? ' — ' + u.ad : ''}</span>
-                    <span style="color:var(--text-sec);margin-left:auto;">${durumTxt}</span>
-                </div>`;
-            }).join('');
-            el.innerHTML = satirlar || '<div style="font-size:.68rem;color:var(--text-sec);">Henüz kimse yok.</div>';
-        }, function (err) { ortakHataGoster('Kullanıcı listesi dinleme', err); });
-    }
-    function ortakPresenceDurdur() {
-        if (ortakUserRef) { try { ortakUserRef.update({ cevrimici: false, sonGorulme: Date.now() }); } catch (e) {} ortakUserRef = null; }
-        if (ortakUsersListRef) { ortakUsersListRef.off(); ortakUsersListRef = null; }
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // GÖREV İSTEĞİ — İleri Gözetleyici bir atış tipi seçip "İste" der.
-    // Hem KALICI bir panel olarak görünür (görev karşılanana kadar durur —
-    // state/istek üzerinden), hem de olay geçmişine/bildirime düşer
-    // (events üzerinden) — böylece geçmişte kimin ne istediği kaybolmaz.
-    // ══════════════════════════════════════════════════════════════════
-    let ortakIstekRef = null;
-    let gozetSeciliGorev = null;
-
-    function gozetGorevSec(gorev) {
-        gozetSeciliGorev = gorev;
-        document.querySelectorAll('.gozet-gorev-btn').forEach(function (b) {
-            b.classList.remove('ortak-buton-secili', 'ortak-aktif-yesil');
-        });
-        const secilenBtn = document.querySelector('.gozet-gorev-btn[data-gorev="' + gorev + '"]');
-        if (secilenBtn) secilenBtn.classList.add('ortak-buton-secili', 'ortak-aktif-yesil');
-        const konvoyDetay = document.getElementById('gozetKonvoyDetay');
-        if (konvoyDetay) konvoyDetay.style.display = (gorev === 'konvoy') ? 'block' : 'none';
-    }
-
-    function gozetGorevIste() {
-        const durumEl = document.getElementById('gozetGorevDurum');
-        if (!gozetSeciliGorev) { if (durumEl) durumEl.textContent = '⚠️ Önce bir görev tipi seçin.'; return; }
-        if (!ortakDb || !ortakAktifPin) { if (durumEl) durumEl.textContent = '⚠️ Önce bir Ortak Ekran odasına bağlanın.'; return; }
-
-        const isimler = { paralel: '📐 Paralel Demet', kapali: '🎯 Kapalı Demet', aydinlatma: '🔥 Aydınlatma', sis: '💨 Sis', konvoy: '🚗 Konvoy Atışı' };
-        let detayMetin = '';
-        let detayObj = { gorev: gozetSeciliGorev };
-        if (gozetSeciliGorev === 'konvoy') {
-            const grid = (document.getElementById('gozetKonvoyGrid').value || '').trim();
-            const istikamet = (document.getElementById('gozetKonvoyIstikamet').value || '').trim();
-            if (!grid || !istikamet) { if (durumEl) durumEl.textContent = '⚠️ Konvoy koordinatı ve istikamet açısını girin.'; return; }
-            detayMetin = ` — Grid: ${grid} · İstikamet: ${istikamet} milyem`;
-            detayObj.grid = grid; detayObj.istikamet = istikamet;
-        }
-        const mesaj = `İleri Gözetleyici ${isimler[gozetSeciliGorev]} istiyor${detayMetin}`;
-        ortakDb.ref('odalar/' + ortakAktifPin + '/state/istek').set({ mesaj: mesaj, zaman: Date.now(), tip: gozetSeciliGorev, detay: detayObj })
-            .catch(function (err) { ortakHataGoster('İstek gönderme', err); });
-        ortakOlayGonder('istek', mesaj, ['ates-idare', 'komutan', 'takim-komutani', 'manga'], { detay: detayObj, onemli: true });
-        if (durumEl) { durumEl.style.color = '#166534'; durumEl.textContent = '✅ İstek gönderildi.'; }
-    }
-
-    // İleri Gözetleyici'nin gönderdiği Konvoy isteğindeki grid+istikamet
-    // bilgisini, Ateş İdare'nin Konvoy Hedef panosuna OTOMATİK aktarır —
-    // elle tekrar yazmaya gerek kalmaz.
-    function konvoyIstegiAktar() {
-        const d = window.__aktifIstek;
-        if (!d || !d.detay || !d.detay.grid) { alert('Aktarılacak konvoy bilgisi bulunamadı.'); return; }
-        const gridEl = document.getElementById('kvGrid');
-        const yonEl = document.getElementById('kvManuelYon');
-        if (gridEl) gridEl.value = d.detay.grid;
-        if (yonEl && d.detay.istikamet) {
-            yonEl.value = d.detay.istikamet;
-            if (typeof kvSecYonManuel === 'function') kvSecYonManuel(d.detay.istikamet);
-        }
-        const toggle = document.getElementById('konvoyToggle');
-        const content = document.getElementById('konvoyContent');
-        if (content && !content.classList.contains('show')) { content.classList.add('show'); if (toggle) toggle.classList.add('open'); }
-        if (toggle) toggle.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function ortakIstekDinle() {
-        if (!ortakDb || !ortakAktifPin) return;
-        if (ortakIstekRef) ortakIstekRef.off();
-        ortakIstekRef = ortakDb.ref('odalar/' + ortakAktifPin + '/state/istek');
-        ortakIstekRef.on('value', function (snap) {
-            const d = snap.val();
-            window.__aktifIstek = d;
-            const panel = document.getElementById('gozetIstekPanel');
-            const metin = document.getElementById('gozetIstekMetin');
-            const aktarBtn = document.getElementById('konvoyAktarBtn');
-            if (!panel || !metin) return;
-            if (!d) { panel.style.display = 'none'; return; }
-            panel.style.display = 'block';
-            metin.textContent = d.mesaj + (d.zaman ? ' · ' + new Date(d.zaman).toLocaleTimeString('tr-TR') : '');
-            if (aktarBtn) aktarBtn.style.display = (d.tip === 'konvoy' && d.detay && d.detay.grid) ? 'block' : 'none';
-        }, function (err) { ortakHataGoster('İstek dinleme', err); });
-    }
-    function gozetIstekKarsilandiIsaretle() {
-        if (!ortakDb || !ortakAktifPin) return;
-        ortakDb.ref('odalar/' + ortakAktifPin + '/state/istek').set(null);
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // ÜST BUTON — "Ortak Atış Görevi" modalı. Aynı PIN/Firebase sistemini
-    // kullanır (ayrı bir şifre sistemi DEĞİLDİR) — sadece "oluştur" (rastgele
-    // kod üretip bağlanır) veya "katıl" (var olan kodu girip bağlanır) için
-    // daha hızlı, açıklamalı bir giriş noktası sağlar.
-    // ══════════════════════════════════════════════════════════════════
-    function ortakGorevModalAc() {
-        const m = document.getElementById('ortakGorevModal');
-        if (m) m.style.display = 'flex';
-    }
-    function ortakGorevModalKapat() {
-        const m = document.getElementById('ortakGorevModal');
-        if (m) m.style.display = 'none';
-    }
-    function ortakGorevOlustur() {
-        const yeniPin = String(Math.floor(1000 + Math.random() * 9000));
-        const rol = document.getElementById('ortakGorevRolSecim').value;
-        document.getElementById('ortakGorevOlusturBtn').classList.add('ortak-secili-aksiyon');
-        document.getElementById('ortakGorevKatilBtn').classList.remove('ortak-secili-aksiyon');
-        document.getElementById('ortakPin').value = yeniPin;
-        ortakBaglan();
-        ortakRolUygula(rol);
-        document.getElementById('ortakGorevModalDurum').style.color = '#166534';
-        document.getElementById('ortakGorevModalDurum').innerHTML = `✅ Yeni kod oluşturuldu: <b style="font-size:1rem;letter-spacing:2px;">${yeniPin}</b><br>Bu kodu diğer kişilerle paylaş. Rolün: <b>${document.getElementById('ortakGorevRolSecim').selectedOptions[0].text}</b>`;
-        // "Aşağıda Ortak Ekran panelinde devam et" — kısa süre sonra modalı kapat
-        setTimeout(ortakGorevModalKapat, 2400);
-    }
-    function ortakGorevKatil() {
-        const pinEl = document.getElementById('ortakGorevPinGiris');
-        const pin = (pinEl.value || '').trim();
-        const rol = document.getElementById('ortakGorevRolSecim').value;
-        const durumEl = document.getElementById('ortakGorevModalDurum');
-        if (!/^\d{4}$/.test(pin)) { durumEl.style.color = '#b91c1c'; durumEl.textContent = '⚠️ Lütfen 4 haneli bir kod girin.'; return; }
-        document.getElementById('ortakGorevKatilBtn').classList.add('ortak-secili-aksiyon');
-        document.getElementById('ortakGorevOlusturBtn').classList.remove('ortak-secili-aksiyon');
-        document.getElementById('ortakPin').value = pin;
-        ortakBaglan();
-        ortakRolUygula(rol);
-        durumEl.style.color = '#166534';
-        durumEl.innerHTML = `✅ "${pin}" koduna katıldın. Rolün: <b>${document.getElementById('ortakGorevRolSecim').selectedOptions[0].text}</b>`;
-        setTimeout(ortakGorevModalKapat, 1700);
-    }
-
-    // hesaplaTekHedef() başarılı her hesaplamadan sonra bu fonksiyonu çağırır;
-    // sadece bir odaya bağlıysak veri Firebase'e yazılır (bağlı değilsek no-op).
-    function ortakYayinla(sonuc) {
-        if (!ortakAktifPin || !ortakDb) return;
-        try {
-            ortakDb.ref('odalar/' + ortakAktifPin + '/state/sonuc').set({
-                tip: 'tek',
-                yan: (typeof formatMil === 'function') ? formatMil(sonuc.yan) : sonuc.yan,
-                yukselis: sonuc.yukselis,
-                mesafe: sonuc.mesafe,
-                bh: sonuc.bh,
-                zaman: Date.now()
-            }).catch(function (err) { ortakHataGoster('Sonuç yayınlama', err); });
-        } catch (e) { ortakHataGoster('Sonuç yayınlama', e); }
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // GENEL AMAÇLI ÖZEL GÖREV SONUCU PAYLAŞIMI (Demet / Konvoy / Sis /
-    // Koordineli Aydınlatma / 3 Namlu Karşılaştır) — SİSTEMİN TEMELİ.
-    // Tek hedef hesabı gibi (ortakYayinla), bu görevlerin sonucu da artık
-    // Ortak Ekran'a bağlıysa otomatik olarak paylaşılır; Komutan ve diğer
-    // roller bunu "Ortak Sonuç" alanında (ozet HTML olarak) görür. Ayrıca
-    // her görev kendi sonuç kutusuna otomatik kaydırma yapar — tıpkı ana
-    // "Hesapla" butonunun sonuç ekranına kaydırdığı gibi.
-    // ══════════════════════════════════════════════════════════════════
-    function ortakOzelSonucPaylas(gorevTipi, baslik, ozetHTML) {
-        if (!ortakAktifPin || !ortakDb) return;
-        try {
-            ortakDb.ref('odalar/' + ortakAktifPin + '/state/sonuc').set({
-                tip: gorevTipi,
-                baslik: baslik,
-                ozet: ozetHTML,
-                zaman: Date.now()
-            }).catch(function (err) { ortakHataGoster('Sonuç yayınlama', err); });
-        } catch (e) { ortakHataGoster('Sonuç yayınlama', e); }
-    }
-    // Herhangi bir sonuç kutusuna (id) otomatik, yumuşak kaydırma.
-    function ortakSonucaKaydir(elId) {
-        setTimeout(function () {
-            const el = document.getElementById(elId);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 300);
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    // KOORDİNELİ ATIŞ SONUÇLARI → ANA "TÜM SONUÇLAR" PANELİ (sonucAlan)
-    // Tek hedef atışında olduğu gibi, Demet / Sis Perdesi / Koordineli
-    // Aydınlatma+Tahrip / 3 Ayrı Hedef modları da hesap bitince OTOMATİK
-    // olarak en alttaki ana sonuç paneline yazılır, oraya kaydırılır VE
-    // Ortak Ekran'a bağlıysa aynı anda tüm katılımcılara senkronize edilir.
-    // Böylece herkes (sayfayı yenilemeden / yeniden hesaplamadan) aynı
-    // "Tüm Sonuçlar" görünümünü aynı anda görür.
-    // ══════════════════════════════════════════════════════════════════
-    const KOORDINELI_MOD_BASLIK = {
-        demet: '📐 DEMET — TÜM SONUÇLAR',
-        konvoy: '🚗 KONVOY — TÜM SONUÇLAR',
-        sis: '💨 SİS PERDESİ — TÜM SONUÇLAR',
-        aydinlatma: '🔥 KOORDİNELİ AYDINLATMA + TAHRİP — TÜM SONUÇLAR',
-        uchedef: '🎯 3 AYRI HEDEF ATIŞI — TÜM SONUÇLAR',
-        karsilastir: '📊 3 NAMLU KARŞILAŞTIRMA — TÜM SONUÇLAR'
-    };
     function anaSonucGoster(modTip, icerikHTML) {
         const el = document.getElementById('sonucAlan');
         if (!el) return;
@@ -4383,10 +3494,6 @@ body {
         el.innerHTML = `<div style="background:#1f3a5f;color:#fff;padding:11px 14px;border-radius:10px 10px 0 0;font-weight:700;font-size:.82rem;letter-spacing:.3px;">${baslik}</div>
             <div style="padding:14px;background:#fff;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 10px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;">${icerikHTML}</div>`;
         setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
-        // Ortak Ekran'a bağlıysa, TAM OLARAK aynı görünümü herkese anlık gönder.
-        if (typeof ortakOzelSonucPaylas === 'function') {
-            ortakOzelSonucPaylas(modTip, baslik, el.innerHTML);
-        }
     }
 
     const TALIMNAME_SRC = {
@@ -5824,7 +4931,7 @@ body {
 
             // SW kodu inline — ayrı sw.js dosyası gerekmez
             var swCode = `
-const CACHE = 'hais-v34';
+const CACHE = 'hais-v87';
 const ASSETS = [location.href];
 
 self.addEventListener('install', e => {
@@ -5912,7 +5019,7 @@ self.addEventListener('fetch', e => {
                         navigator.serviceWorker.register(swUrl, { scope: './' })
                             .then(function(reg) {
                                 console.log('[PWA] SW inline (blob) kayıtlı — geçici, yedek çözüm');
-                                caches.open('hais-v34').then(function(c) {
+                                caches.open('hais-v87').then(function(c) {
                                     c.add(location.href);
                                 });
                             })
@@ -8452,8 +7559,6 @@ function calculateManualMetro(atisIaDeg, hedefMesafe, caliber, bh, ammoId) {
             html += `</div><hr class="result-divider">`;
             document.getElementById('sonucAlan').innerHTML = html;
 
-            // Ortak Ekran'a bağlıysak, hesaplanan sonucu diğer cihazlara yayınla
-            if (typeof ortakYayinla === 'function') ortakYayinla(sonuc);
             window.__sonHesaplananSonuc = sonuc; // "Hesapla" butonu olay/bildirim için kullanır
             try { if (typeof haisGecmisKaydet === 'function') haisGecmisKaydet(sonuc); } catch (e) {}
 
@@ -8519,16 +7624,6 @@ function calculateManualMetro(atisIaDeg, hedefMesafe, caliber, bh, ammoId) {
 
         document.getElementById('hedefGrid').value = yeniGrid;
         hesaplaTekHedef();
-
-        // Ortak Ekran'a bağlıysa, Ateş İdare/Komutan/Takım Komutanı/Manga bu
-        // düzeltmeyi anlık, rol bazlı bir olay/uyarı olarak görsün.
-        if (typeof ortakOlayGonder === 'function') {
-            const yanParca = sagaMetre !== 0 ? `${Math.abs(Math.round(sagaMetre))} m ${sagaMetre > 0 ? 'SAĞ' : 'SOL'}` : '';
-            const mesafeParca = uzatMetre !== 0 ? `${Math.abs(Math.round(uzatMetre))} m ${uzatMetre > 0 ? 'UZAT' : 'KISALT'}` : '';
-            const detay = [yanParca, mesafeParca].filter(Boolean).join(' · ') || 'düzeltme sıfır';
-            ortakOlayGonder('duzeltme', `İleri Gözetleyici düzeltme verdi: ${detay}`, ['ates-idare', 'komutan', 'takim-komutani', 'manga'],
-                { detay: { sagaMetre, uzatMetre, yeniGrid }, onemli: false });
-        }
 
         alert(`İleri gözetleyici düzeltmesi uygulandı.\nYeni hedef grid: ${yeniGrid}`);
     }
@@ -11306,20 +10401,6 @@ document.addEventListener("DOMContentLoaded", function() {
         const personalHash = '1d5ee6eb47be3d5b84235dae2764eb60c52b081b47f2fbba199efb04d784f539';
         const isPersonalLogin = (pwdHash === personalHash);
         const girisBasarili = (username.toLowerCase() === 'osmaniye' && pwdHash === validHash) || isPersonalLogin;
-        // Her giriş denemesi (başarılı/başarısız) Firebase'e kaydedilir — "kimler
-        // girdi" sorusuna cevap verebilmek için. Kullanıcı adı + zaman + cihaz
-        // bilgisi tutulur (şifre asla kaydedilmez).
-        if (typeof ortakDb !== 'undefined' && ortakDb) {
-            try {
-                ortakDb.ref('odalar/_giris_kayitlari').push({
-                    kullaniciAdi: username || '(boş)',
-                    basarili: girisBasarili,
-                    tur: isPersonalLogin ? 'kişisel' : (girisBasarili ? 'genel' : 'başarısız'),
-                    zaman: Date.now(),
-                    cihaz: (navigator.userAgent || '').slice(0, 100)
-                });
-            } catch (e) { console.warn('[Giriş Kaydı] yazılamadı:', e); }
-        }
         if (girisBasarili) {
             document.getElementById('loginModal').style.display = 'none';
             document.getElementById('mainApp').style.display = 'block'; document.getElementById('loginModal').remove();
@@ -12061,205 +11142,6 @@ document.addEventListener("DOMContentLoaded", function() {
     })();
     toggleAccordion('corrToggle','corrContent');
     toggleAccordion('kFaktorToggle','kFaktorContent');
-    toggleAccordion('ortakToggle','ortakContent');
-    const _ortakBaglanBtn = document.getElementById('ortakBaglanBtn');
-    if (_ortakBaglanBtn) _ortakBaglanBtn.addEventListener('click', ortakBaglan);
-    const _ortakKesBtn = document.getElementById('ortakKesBtn');
-    if (_ortakKesBtn) _ortakKesBtn.addEventListener('click', ortakKes);
-
-    // Rol seçim butonları
-    document.querySelectorAll('.rol-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () { ortakRolUygula(btn.dataset.rol); });
-    });
-
-    // Modaldaki rol butonları: henüz bağlanmadan seçim yapılıyor, bu yüzden
-    // ortakRolUygula() değil — sadece görsel aktif durum + gizli select senkronu.
-    document.querySelectorAll('.ortak-rol-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            document.querySelectorAll('.ortak-rol-btn').forEach(function (b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            const sel = document.getElementById('ortakGorevRolSecim');
-            if (sel) sel.value = btn.dataset.rol;
-        });
-    });
-
-    // Onayla/Reddet/Bekle butonuna basılınca buton o rengi alır (basıldığı belli
-    // olsun diye); aynı butona TEKRAR basılırsa görev biter, buton normale döner.
-    function ortakButonToggle(grup, durum, aktifSinif) {
-        const idHarita = {
-            komutan: { onay: 'komutanOnayBtn', red: 'komutanRedBtn', bekle: 'komutanBekleBtn' },
-            takim: { onay: 'takimOnayBtn', red: 'takimRedBtn', bekle: 'takimBekleBtn' }
-        };
-        const alanAdi = grup === 'komutan' ? 'komutanDurum' : 'takimDurum';
-        const zamanAdi = grup === 'komutan' ? 'komutanZaman' : 'takimZaman';
-        const btnId = idHarita[grup][durum];
-        const btn = document.getElementById(btnId);
-        if (!btn) return;
-        const zatenAktif = btn.classList.contains('ortak-buton-secili');
-        // Gruptaki tüm butonları önce normale döndür
-        Object.values(idHarita[grup]).forEach(function (id) {
-            const b = document.getElementById(id);
-            if (b) b.classList.remove('ortak-buton-secili', 'ortak-aktif-yesil', 'ortak-aktif-kirmizi', 'ortak-aktif-sari');
-        });
-        const etiketler = grup === 'komutan'
-            ? { onay: '⭐ Komutan ONAYLADI', red: '⭐ Komutan REDDETTİ', bekle: '⭐ Komutan BEKLE diyor' }
-            : { onay: '🎖️ Takım Komutanı ONAYLADI', red: '🎖️ Takım Komutanı REDDETTİ', bekle: '🎖️ Takım Komutanı BEKLE diyor' };
-        if (zatenAktif) {
-            // Görev bitti — buton normale döner, ışık/durum temizlenir
-            const temiz = {}; temiz[alanAdi] = null; temiz[zamanAdi] = null;
-            ortakDurumYaz(temiz);
-        } else {
-            btn.classList.add('ortak-buton-secili', aktifSinif);
-            const yeni = {}; yeni[alanAdi] = durum; yeni[zamanAdi] = Date.now();
-            ortakDurumYaz(yeni);
-            const hedefRoller = grup === 'komutan'
-                ? ['ates-idare', 'gozetleyici', 'takim-komutani', 'manga']
-                : ['ates-idare', 'gozetleyici', 'komutan', 'manga'];
-            const olayTipi = grup === 'komutan' ? 'komutan-karar' : 'takim-durum';
-            ortakOlayGonder(olayTipi, etiketler[durum], hedefRoller, { onemli: durum === 'red' });
-        }
-    }
-
-    // Komutan aksiyonları
-    const _komutanOnayBtn = document.getElementById('komutanOnayBtn');
-    if (_komutanOnayBtn) _komutanOnayBtn.addEventListener('click', function () { ortakButonToggle('komutan', 'onay', 'ortak-aktif-yesil'); });
-    const _komutanRedBtn = document.getElementById('komutanRedBtn');
-    if (_komutanRedBtn) _komutanRedBtn.addEventListener('click', function () { ortakButonToggle('komutan', 'red', 'ortak-aktif-kirmizi'); });
-    const _komutanBekleBtn = document.getElementById('komutanBekleBtn');
-    if (_komutanBekleBtn) _komutanBekleBtn.addEventListener('click', function () { ortakButonToggle('komutan', 'bekle', 'ortak-aktif-sari'); });
-
-    // Durum ışığındaki ✕ butonu — banner innerHTML ile yeniden çizildiği için
-    // dinleyici, hep var olan PARENT konteynerine (delegasyonla) bağlanıyor.
-    const _ortakDurumBannerEl = document.getElementById('ortakDurumBanner');
-    if (_ortakDurumBannerEl) _ortakDurumBannerEl.addEventListener('click', function (e) {
-        const btn = e.target.closest('.ortak-durum-kapat');
-        if (!btn) return;
-        const grup = btn.dataset.grup;
-        const temiz = grup === 'komutan' ? { komutanDurum: null, komutanZaman: null } : { takimDurum: null, takimZaman: null };
-        ortakDurumYaz(temiz);
-        // Aynı cihazda o grubun butonları hâlâ "seçili" görünüyorsa temizle
-        const idHarita = {
-            komutan: ['komutanOnayBtn', 'komutanRedBtn', 'komutanBekleBtn'],
-            takim: ['takimOnayBtn', 'takimRedBtn', 'takimBekleBtn']
-        };
-        (idHarita[grup] || []).forEach(function (id) {
-            const b = document.getElementById(id);
-            if (b) b.classList.remove('ortak-buton-secili', 'ortak-aktif-yesil', 'ortak-aktif-kirmizi', 'ortak-aktif-sari');
-        });
-    });
-    // Anlık (momentary) aksiyon: olay gönderir + butona kısa süreli "basıldı" rengi verir.
-    function ortakMomentaryAksiyon(btn, mesaj, hedefRoller, onemli) {
-        if (!ortakDb || !ortakAktifPin) { alert('Önce bir odaya bağlanın (Ortak Ekran).'); return; }
-        ortakOlayGonder(btn.dataset.tip || 'bildirim', mesaj, hedefRoller, { onemli: !!onemli });
-        btn.classList.add('ortak-secili-aksiyon-gecici');
-        setTimeout(function () { btn.classList.remove('ortak-secili-aksiyon-gecici'); }, 1200);
-        ortakGonderimOnayGoster(mesaj);
-    }
-
-    // Komutan — Ateş Serbest / Görev İptal / Yeni Hedef Talebi
-    const _komutanAtesSerbestBtn = document.getElementById('komutanAtesSerbestBtn');
-    if (_komutanAtesSerbestBtn) _komutanAtesSerbestBtn.addEventListener('click', function () {
-        ortakMomentaryAksiyon(_komutanAtesSerbestBtn, '🔥 KOMUTAN: ATEŞ SERBEST', ['ates-idare', 'gozetleyici', 'manga'], true);
-    });
-    const _komutanIptalBtn = document.getElementById('komutanIptalBtn');
-    if (_komutanIptalBtn) _komutanIptalBtn.addEventListener('click', function () {
-        ortakMomentaryAksiyon(_komutanIptalBtn, '⛔ KOMUTAN: Görev İptal Edildi', ['ates-idare', 'gozetleyici', 'manga'], true);
-    });
-    const _komutanYeniHedefBtn = document.getElementById('komutanYeniHedefBtn');
-    if (_komutanYeniHedefBtn) _komutanYeniHedefBtn.addEventListener('click', function () {
-        ortakMomentaryAksiyon(_komutanYeniHedefBtn, '🎯 KOMUTAN: Yeni Hedef Talep Ediyor', ['ates-idare', 'gozetleyici', 'manga'], true);
-    });
-
-    // Manga Personeli — durum bildirimleri (yalnızca kendi görev alanı; hedef/koordinat/atış hesabı YAPAMAZ)
-    document.querySelectorAll('.manga-durum-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const etiketler = {
-                'hazir': '👥 Manga: Hazır', 'hazir-degil': '👥 Manga: Hazır Değil',
-                'atis-1': '👥 Manga: 1. Atış Yapıldı', 'atis-2': '👥 Manga: 2. Atış Yapıldı', 'atis-3': '👥 Manga: 3. Atış Yapıldı',
-                'ariza': '👥 Manga: ARIZA VAR', 'muhimmat-hazir': '👥 Manga: Mühimmat Hazır', 'muhimmat-bitti': '👥 Manga: MÜHİMMAT BİTTİ',
-                'dikkat-dustu': '👥 Manga: DİKKAT DÜŞTÜ'
-            };
-            const kritik = btn.dataset.durum === 'ariza' || btn.dataset.durum === 'muhimmat-bitti' || btn.dataset.durum === 'dikkat-dustu';
-            // "Atış yapıldı" bilgisini İleri Gözetleyici de görebilir (spec'e göre isteğe bağlı); diğer manga
-            // durumları (hazır/arıza/mühimmat) sadece Komutan/Ateş İdare/Takım Komutanı'nı ilgilendirir.
-            const hedefRoller = (btn.dataset.durum.indexOf('atis-') === 0)
-                ? ['komutan', 'ates-idare', 'takim-komutani', 'gozetleyici']
-                : ['komutan', 'ates-idare', 'takim-komutani'];
-            ortakMomentaryAksiyon(btn, etiketler[btn.dataset.durum], hedefRoller, kritik);
-        });
-    });
-
-    // Ateş İdare "Hesapla"ya bastığında, odadaki ilgili rollere (Komutan/Takım
-    // Komutanı/Manga/İleri Gözetleyici) tam atış verisiyle (yan/yükseliş/
-    // mesafe/BH/mühimmat) yapılandırılmış bir olay gönderir.
-    const _hesaplaBtnBildirim = document.getElementById('hesaplaBtn');
-    if (_hesaplaBtnBildirim) _hesaplaBtnBildirim.addEventListener('click', function () {
-        if (typeof ortakOlayGonder !== 'function') return;
-        const s = window.__sonHesaplananSonuc;
-        const ozet = s ? ` — Yan ${(typeof formatMil === 'function') ? formatMil(s.yan) : s.yan} · Yüks ${s.yukselis} · Mesafe ${s.mesafe} m · ${s.bh}` : '';
-        ortakOlayGonder('atis-verisi', `🎯 Ateş İdare yeni atış değerleri hazırladı${ozet}`,
-            ['komutan', 'takim-komutani', 'manga', 'gozetleyici'],
-            { detay: s ? { yan: s.yan, yukselis: s.yukselis, mesafe: s.mesafe, bh: s.bh, muhimmat: s.mühimmat } : null, onemli: false });
-    });
-
-    // Üstteki "Ortak Atış Görevi" hızlı erişim modalı
-    const _ortakGorevAcBtn = document.getElementById('ortakGorevAcBtn');
-    if (_ortakGorevAcBtn) _ortakGorevAcBtn.addEventListener('click', ortakGorevModalAc);
-    const _ortakGorevAcBtnGozet = document.getElementById('ortakGorevAcBtnGozet');
-    if (_ortakGorevAcBtnGozet) _ortakGorevAcBtnGozet.addEventListener('click', ortakGorevModalAc);
-    const _ortakBildirimZilBtn = document.getElementById('ortakBildirimZilBtn');
-    if (_ortakBildirimZilBtn) _ortakBildirimZilBtn.addEventListener('click', ortakBildirimMerkeziAcKapat);
-    const _ortakYeniBildirimTamamBtn = document.getElementById('ortakYeniBildirimTamamBtn');
-    if (_ortakYeniBildirimTamamBtn) _ortakYeniBildirimTamamBtn.addEventListener('click', function () {
-        document.getElementById('ortakYeniBildirimModal').style.display = 'none';
-        ortakBildirimMerkeziAc();
-    });
-    const _ortakGorevKapatBtn = document.getElementById('ortakGorevKapatBtn');
-    if (_ortakGorevKapatBtn) _ortakGorevKapatBtn.addEventListener('click', ortakGorevModalKapat);
-    const _ortakGorevOlusturBtn = document.getElementById('ortakGorevOlusturBtn');
-    if (_ortakGorevOlusturBtn) _ortakGorevOlusturBtn.addEventListener('click', ortakGorevOlustur);
-    const _ortakGorevKatilBtn = document.getElementById('ortakGorevKatilBtn');
-    if (_ortakGorevKatilBtn) _ortakGorevKatilBtn.addEventListener('click', ortakGorevKatil);
-
-    // İleri Gözetleyici — görev seçim butonları ve "Görevi İste"
-    document.querySelectorAll('.gozet-gorev-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () { gozetGorevSec(btn.dataset.gorev); });
-    });
-    const _gozetGorevIsteBtn = document.getElementById('gozetGorevIsteBtn');
-    if (_gozetGorevIsteBtn) _gozetGorevIsteBtn.addEventListener('click', gozetGorevIste);
-    const _gozetIstekKarsilandiBtn = document.getElementById('gozetIstekKarsilandiBtn');
-    if (_gozetIstekKarsilandiBtn) _gozetIstekKarsilandiBtn.addEventListener('click', gozetIstekKarsilandiIsaretle);
-    const _konvoyAktarBtn = document.getElementById('konvoyAktarBtn');
-    if (_konvoyAktarBtn) _konvoyAktarBtn.addEventListener('click', konvoyIstegiAktar);
-
-    // Giriş Kayıtları — kimler ne zaman hangi kullanıcı adıyla girmiş, gösterir.
-    function girisKayitlariGoster() {
-        const panel = document.getElementById('girisKayitlariPanel');
-        if (!panel) return;
-        const acik = panel.style.display === 'block';
-        if (acik) { panel.style.display = 'none'; return; }
-        panel.style.display = 'block';
-        panel.innerHTML = '<div style="font-size:.68rem;color:var(--text-sec);padding:8px;">Yükleniyor...</div>';
-        if (!ortakDb) { panel.innerHTML = '<div style="font-size:.68rem;color:#b91c1c;padding:8px;">⚠️ Firebase bağlantısı yok.</div>'; return; }
-        ortakDb.ref('odalar/_giris_kayitlari').limitToLast(100).once('value')
-            .then(function (snap) {
-                const veri = snap.val() || {};
-                const liste = Object.values(veri).sort(function (a, b) { return b.zaman - a.zaman; });
-                if (!liste.length) { panel.innerHTML = '<div style="font-size:.68rem;color:var(--text-sec);padding:8px;">Henüz kayıt yok.</div>'; return; }
-                panel.innerHTML = liste.map(function (k) {
-                    const saat = new Date(k.zaman).toLocaleString('tr-TR');
-                    const renk = k.basarili ? '#166534' : '#b91c1c';
-                    const durumYazi = k.tur === 'kişisel' ? '🔑 Kişisel giriş' : (k.basarili ? '✅ Başarılı' : '❌ Başarısız');
-                    return `<div style="padding:7px 9px;border-bottom:1px solid rgba(0,0,0,.06);">
-                        <div style="font-size:.74rem;font-weight:600;">${k.kullaniciAdi} <span style="color:${renk};font-weight:700;">${durumYazi}</span></div>
-                        <div style="font-size:.6rem;color:var(--text-sec);margin-top:2px;">${saat} · ${(k.cihaz || '').slice(0, 60)}</div>
-                    </div>`;
-                }).join('');
-            })
-            .catch(function (err) { panel.innerHTML = `<div style="font-size:.68rem;color:#b91c1c;padding:8px;">⚠️ Yüklenemedi: ${err.message}</div>`; });
-    }
-    const _girisKayitlariBtn = document.getElementById('girisKayitlariBtn');
-    if (_girisKayitlariBtn) _girisKayitlariBtn.addEventListener('click', girisKayitlariGoster);
     toggleAccordion('metroToggle','metroContent');
     toggleAccordion('ucHedefToggle','ucHedefContent');
     toggleAccordion('gozetPanelToggle','gozetPanelContent');
@@ -12806,13 +11688,6 @@ body.hais-offline #haisCevrimdisi{display:inline-block;}
     uyanikGuncelle();
   }
 
-  /* ───── 6) Ortak: odadan çık (rol paneli gizliyken de) ───── */
-  function ortakCikisKur() {
-    var cik = $('ortakGorevCikBtn'); if (!cik) return;
-    function goster() { cik.style.display = (typeof ortakAktifPin !== 'undefined' && ortakAktifPin) ? 'block' : 'none'; }
-    ['ortakGorevAcBtn', 'ortakGorevAcBtnGozet'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { setTimeout(goster, 0); }); });
-    cik.addEventListener('click', function () { try { ortakKes(); } catch (e) {} cik.style.display = 'none'; var m = $('ortakGorevModal'); if (m) m.style.display = 'none'; toast('Odadan çıkıldınız'); });
-  }
 
   /* ───── 7) Güncelleme: eski önbellek/servis işçisi takılı kalmasın ───── */
   function guncellemeKur() {
@@ -12838,7 +11713,7 @@ body.hais-offline #haisCevrimdisi{display:inline-block;}
     var saat = $('consoleClock');
     if (saat && !$('haisCevrimdisi')) { var r = document.createElement('span'); r.id = 'haisCevrimdisi'; r.textContent = 'ÇEVRİMDIŞI'; saat.insertAdjacentElement('afterend', r); }
     ag();
-    listeOlaylari(); uyanikKur(); ortakCikisKur();
+    listeOlaylari(); uyanikKur();
     setTimeout(function () { girdiYukle(); if (LS.get('hais_uyanik', false)) uyanikAc(); }, 60);
   }
   if (document.readyState === 'complete') baslat(); else window.addEventListener('load', baslat);
@@ -13895,7 +12770,7 @@ body.app-mode .left-panel{padding-bottom:10px!important}
 <script>
 /* ── KULLANIM KILAVUZU ── */
 (function(){
-  var K=[["Giriş ve kullanıcı hesabı", ["Uygulama açılışta giriş ister. “Yeni kullanıcı oluştur” ile kendi kullanıcı adınızı ve şifrenizi belirleyin; sonraki girişlerde bunlarla girin.", "Hedefleriniz, geçmişiniz, atış listeniz, defteriniz ve tanzim kayıtlarınız yalnızca kendi hesabınızda görünür.", "Hesap bu cihaza özeldir. Şifreyi unutursanız kurtarılamaz; yeni hesap açmanız gerekir.", "Ekranın en altındaki satırdan Çıkış yapabilir, kayıtlarınızı Yedekle ile dosyaya alıp Geri yükle ile geri getirebilirsiniz."], ["giris"]], ["Kalibre ve mühimmat seçimi", ["Üstten 81, 106 veya 120 mm havanı seçin.", "Mühimmat kartlarından kullanacağınız mühimmatı seçin. Kartın altında menzili yazar; hedef bu menzilin dışındaysa sayı üretilmez, “Menzil dışı” uyarısı verilir.", "Kalibre değişince mühimmat listesi, kullanılan tablo ve hesaplama referansı birlikte değişir (81 mm: Gerçek Kuzey, 106 / 120 mm: Grid)."], ["ust", "cal120"]], ["Girdileri girme", ["DTN bilgileri: istikamet ve yanı milyem olarak yazın.", "Mevzi ve hedef: MGRS gridini ve rakımı girin. Haritadan veya konumdan almak da mümkündür.", "Hatalı veya sınır dışı değerde alan kırmızıya döner; düzeltmeden hesap yapılmaz.", "İsteğe bağlı alanlar: atış saati ve dost kuvvet gridi.", "Hazır olunca HESAPLA düğmesine basın."], ["girdi"]], ["Sonucu okuma", ["Üstteki büyük iki kart hedef yanı ve yükselişi (milyem) gösterir; dokununca değer kopyalanır.", "Altında mesafe, barut hakkı (BH), istikamet, rakım farkı, uçuş süresi ve mermi tepe yüksekliği bulunur.", "Sonuçları Kopyala, PDF Rapor ve Paylaş düğmeleriyle sonucu dışarı verebilirsiniz.", "Yükseliş ve yan, TAÇ (tepe açısı düzeltmesi) otomatik uygulanmış değerlerdir."], ["sonuc1", "sonuc2"]], ["Dost kuvvet kontrolü", ["Dost kuvvet gridini girerseniz hedefin ona uzaklığı denetlenir.", "Uzaklık 600 m’nin altındaysa kırmızı “tehlikeli yakınlık” uyarısı görünür.", "Alan boş bırakılırsa denetim yapılmaz. Uyarı hesabı engellemez; karar kullanıcıdadır."], ["dost"]], ["Metro (hava düzeltmesi)", ["Alt menüden Metro’yu açın. Rüzgâr hızı (knot) ve yönü (milyem), sıcaklık, basınç ve nemi girin.", "İsterseniz canlı hava verisini çekebilirsiniz (internet gerekir). Canlı veri bir tahmindir; resmî metro raporunuz varsa onu elle girin.", "Düzeltilen yan, yükseliş ve mesafe sonuç ekranında gösterilir."], ["metro1", "metro2"]], ["Konvoy (hareketli hedef)", ["Alt menüden Konvoy’u açın. Hedefin hareket yönünü (8 yön veya milyem) ve hızını (km/sa) girin.", "Uçuş süresi otomatik hesaplanır. Sonuçta 3 namlu için baş, orta ve son koordinatı (40 m aralık) çıkar.", "1–9 dakikalık zaman tablosu her 15 saniye için konum, yan, yükseliş ve BH verir. Menzil dışı satırlar işaretlenir.", "Konvoy dönerse veya hızı değişirse yeniden hesaplayın."], ["konvoy1", "konvoy2"]], ["Demet, aydınlatma ve sis", ["Daha fazla menüsünden ilgili modülü açın.", "Demetler: kapalı, paralel veya özel demet için 3 havanın verisi tek seferde hesaplanır.", "Koordineli Aydınlatma: 1 aydınlatma + 3 tahrip; hangisinin önce atılacağı, kaç saniye arayla ve tapa ayarı gösterilir.", "Sis Perdesi: rüzgâra dik 3 nokta, 10 m aralıkla hesaplanır.", "3 Ayrı Hedef modülüyle farklı hedefler tek seferde hesaplanır."], ["demet", "aydin", "sis"]], ["Polar ve ileri gözetleyici", ["Kutup Noktası (Polar): gözetleyici gridi, yön ve mesafeyi girin; hedef grid hesaplanır.", "İleri gözetleyici düzeltmesini girin; sistem bunu havan–hedef hattına çevirir (talimname 4-41 / 4-67).", "Hedef açısı 500 milyemi aşarsa uyarı çıkar (talimname 6-158)."], ["polar", "gozet"]], ["Tanzim", ["Daha fazla menüsünden Tanzim’i açın. Tanzim 3 namlu için tur tur ilerler.", "Her turda gözetleyicinin verdiği düzeltmeyi girin; yeni yan ve yükseliş hesaplanır. Son durum tablosu ve atış komutu paylaşılabilir.", "Hedef değişirse eski turlar geçersiz sayılır. Metro ve düzeltme faktörleri güvenlik için her tanzimde yeniden girilir."], ["tanzim1", "tanzim2"]], ["Atış zamanı ve düşme alarmı", ["Atış saatini girin veya +30 sn / +1 dk / +2 dk / +5 dk düğmelerini kullanın. Geri sayım başlar.", "Mermi namludan çıkınca Atıldı düğmesine basın: uçuş geri sayımı hemen başlar.", "Ekranın üstünde canlı sayaç görünür; bip ve titreşim olur.", "Düşmeye 3 saniye kala tam ekran kırmızı “DİKKAT DÜŞTÜ!” alarmı verilir."], ["zaman1", "zaman2", "zaman3"]], ["Harita, atış listesi ve defter", ["Harita: uydu haritasından mevzi ve hedef seçin, konumdan alın veya MGRS arayın.", "Atış Listesi: çok hedef ekleyin, “Hepsini hesapla” ile toplu hesap yapın. Metin, KML, TXT veya CSV içe aktarabilirsiniz.", "Atış Defteri: düşme sonuçlarını kaydedin; sistem K ve yan faktörü önerir.", "Kayıtlı hedefler ve geçmiş hesaplar kendi hesabınızda saklanır."], ["harita", "liste", "defter"]], ["Ortak ekran ve görev isteme", ["Ortak atış görevinde 4 haneli oda koduyla ekip aynı görevi anlık görür.", "Roller: Ateş İdare, Komutan, İleri Gözetleyici, Manga Personeli. Ekran role göre sadeleşir; Komutan onay, ret veya bekle verir.", "İleri Gözetleyici “Görev İste” ile demet, aydınlatma, sis veya konvoy talep eder.", "Yalnızca atış sonuçları paylaşılır. İnternet gerekir."], ["ortak", "gorev"]], ["Teknik bilgiler, gece görüş ve görünüm", ["Teknik Bilgiler: emniyet kuralları ve havan bilgileri.", "Gece görüş: kırmızı ekran; ayrıca Gece / Gündüz teması.", "Daha fazla menüsünden Klasik Görünüm’e geçebilirsiniz; geri dönmek için “Uygulama Görünümü” düğmesine basın.", "Çevrimdışıyken ekranda rozet görünür; temel hesaplar internetsiz çalışır."], ["teknik", "gece", "cekmece"]]];
+  var K=[["Giriş ve kullanıcı hesabı", ["Uygulama açılışta giriş ister. “Yeni kullanıcı oluştur” ile kendi kullanıcı adınızı ve şifrenizi belirleyin; sonraki girişlerde bunlarla girin.", "Hedefleriniz, geçmişiniz, atış listeniz, defteriniz ve tanzim kayıtlarınız yalnızca kendi hesabınızda görünür.", "Hesap bu cihaza özeldir. Şifreyi unutursanız kurtarılamaz; yeni hesap açmanız gerekir.", "Ekranın en altındaki satırdan Çıkış yapabilir, kayıtlarınızı Yedekle ile dosyaya alıp Geri yükle ile geri getirebilirsiniz."], ["giris"]], ["Kalibre ve mühimmat seçimi", ["Üstten 81, 106 veya 120 mm havanı seçin.", "Mühimmat kartlarından kullanacağınız mühimmatı seçin. Kartın altında menzili yazar; hedef bu menzilin dışındaysa sayı üretilmez, “Menzil dışı” uyarısı verilir.", "Kalibre değişince mühimmat listesi, kullanılan tablo ve hesaplama referansı birlikte değişir (81 mm: Gerçek Kuzey, 106 / 120 mm: Grid)."], ["ust", "cal120"]], ["Girdileri girme", ["DTN bilgileri: istikamet ve yanı milyem olarak yazın.", "Mevzi ve hedef: MGRS gridini ve rakımı girin. Haritadan veya konumdan almak da mümkündür.", "Hatalı veya sınır dışı değerde alan kırmızıya döner; düzeltmeden hesap yapılmaz.", "İsteğe bağlı alanlar: atış saati ve dost kuvvet gridi.", "Hazır olunca HESAPLA düğmesine basın."], ["girdi"]], ["Sonucu okuma", ["Üstteki büyük iki kart hedef yanı ve yükselişi (milyem) gösterir; dokununca değer kopyalanır.", "Altında mesafe, barut hakkı (BH), istikamet, rakım farkı, uçuş süresi ve mermi tepe yüksekliği bulunur.", "Sonuçları Kopyala, PDF Rapor ve Paylaş düğmeleriyle sonucu dışarı verebilirsiniz.", "Yükseliş ve yan, TAÇ (tepe açısı düzeltmesi) otomatik uygulanmış değerlerdir."], ["sonuc1", "sonuc2"]], ["Dost kuvvet kontrolü", ["Dost kuvvet gridini girerseniz hedefin ona uzaklığı denetlenir.", "Uzaklık 600 m’nin altındaysa kırmızı “tehlikeli yakınlık” uyarısı görünür.", "Alan boş bırakılırsa denetim yapılmaz. Uyarı hesabı engellemez; karar kullanıcıdadır."], ["dost"]], ["Metro (hava düzeltmesi)", ["Alt menüden Metro’yu açın. Rüzgâr hızı (knot) ve yönü (milyem), sıcaklık, basınç ve nemi girin.", "İsterseniz canlı hava verisini çekebilirsiniz (internet gerekir). Canlı veri bir tahmindir; resmî metro raporunuz varsa onu elle girin.", "Düzeltilen yan, yükseliş ve mesafe sonuç ekranında gösterilir."], ["metro1", "metro2"]], ["Konvoy (hareketli hedef)", ["Alt menüden Konvoy’u açın. Hedefin hareket yönünü (8 yön veya milyem) ve hızını (km/sa) girin.", "Uçuş süresi otomatik hesaplanır. Sonuçta 3 namlu için baş, orta ve son koordinatı (40 m aralık) çıkar.", "1–9 dakikalık zaman tablosu her 15 saniye için konum, yan, yükseliş ve BH verir. Menzil dışı satırlar işaretlenir.", "Konvoy dönerse veya hızı değişirse yeniden hesaplayın."], ["konvoy1", "konvoy2"]], ["Demet, aydınlatma ve sis", ["Daha fazla menüsünden ilgili modülü açın.", "Demetler: kapalı, paralel veya özel demet için 3 havanın verisi tek seferde hesaplanır.", "Koordineli Aydınlatma: 1 aydınlatma + 3 tahrip; hangisinin önce atılacağı, kaç saniye arayla ve tapa ayarı gösterilir.", "Sis Perdesi: rüzgâra dik 3 nokta, 10 m aralıkla hesaplanır.", "3 Ayrı Hedef modülüyle farklı hedefler tek seferde hesaplanır."], ["demet", "aydin", "sis"]], ["Polar ve ileri gözetleyici", ["Kutup Noktası (Polar): gözetleyici gridi, yön ve mesafeyi girin; hedef grid hesaplanır.", "İleri gözetleyici düzeltmesini girin; sistem bunu havan–hedef hattına çevirir (talimname 4-41 / 4-67).", "Hedef açısı 500 milyemi aşarsa uyarı çıkar (talimname 6-158)."], ["polar", "gozet"]], ["Tanzim", ["Daha fazla menüsünden Tanzim’i açın. Tanzim 3 namlu için tur tur ilerler.", "Her turda gözetleyicinin verdiği düzeltmeyi girin; yeni yan ve yükseliş hesaplanır. Son durum tablosu ve atış komutu paylaşılabilir.", "Hedef değişirse eski turlar geçersiz sayılır. Metro ve düzeltme faktörleri güvenlik için her tanzimde yeniden girilir."], ["tanzim1", "tanzim2"]], ["Atış zamanı ve düşme alarmı", ["Atış saatini girin veya +30 sn / +1 dk / +2 dk / +5 dk düğmelerini kullanın. Geri sayım başlar.", "Mermi namludan çıkınca Atıldı düğmesine basın: uçuş geri sayımı hemen başlar.", "Ekranın üstünde canlı sayaç görünür; bip ve titreşim olur.", "Düşmeye 3 saniye kala tam ekran kırmızı “DİKKAT DÜŞTÜ!” alarmı verilir."], ["zaman1", "zaman2", "zaman3"]], ["Harita, atış listesi ve defter", ["Harita: uydu haritasından mevzi ve hedef seçin, konumdan alın veya MGRS arayın.", "Atış Listesi: çok hedef ekleyin, “Hepsini hesapla” ile toplu hesap yapın. Metin, KML, TXT veya CSV içe aktarabilirsiniz.", "Atış Defteri: düşme sonuçlarını kaydedin; sistem K ve yan faktörü önerir.", "Kayıtlı hedefler ve geçmiş hesaplar kendi hesabınızda saklanır."], ["harita", "liste", "defter"]], ["Teknik bilgiler, gece görüş ve görünüm", ["Teknik Bilgiler: emniyet kuralları ve havan bilgileri.", "Gece görüş: kırmızı ekran; ayrıca Gece / Gündüz teması.", "Daha fazla menüsünden Klasik Görünüm’e geçebilirsiniz; geri dönmek için “Uygulama Görünümü” düğmesine basın.", "Çevrimdışıyken ekranda rozet görünür; temel hesaplar internetsiz çalışır."], ["teknik", "gece", "cekmece"]]];
   var css=document.createElement('style');
   css.textContent='#kilavuzOv{position:fixed;inset:0;z-index:9600;background:#f3f6fb;display:none;flex-direction:column;font-family:inherit;color:#1b2740}'+
   '#kilavuzOv .kh{background:#0b1f3d;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex:none}#kilavuzOv .kh b{font-size:1rem}#kilavuzOv .kh button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:.9rem}'+
